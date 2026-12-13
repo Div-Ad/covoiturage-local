@@ -29,6 +29,7 @@ h2{font-size:clamp(26px,3.4vw,36px);line-height:1.1;margin:0 0 18px}
 main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
 form{display:grid;gap:22px}
+.f{scroll-margin-top:12px}
 .f>label,.lab{display:block;font-weight:800;margin-bottom:8px}
 .row{display:flex;gap:8px;position:relative}
 input[type=text],input[type=time],input[type=date],input[type=number]{font:inherit;font-size:16px;height:48px;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);width:100%}
@@ -93,7 +94,7 @@ footer a{color:#fff}
 </head>
 <body>
 <header class="band">
- <span id="ver">v0.20 · 13 déc. 22h57</span>
+ <span id="ver">v0.21 · 13 déc. 23h05</span>
  <div class="in">
   <div>
    <h1>Covoiturage de proximité</h1>
@@ -496,6 +497,12 @@ $('copy').addEventListener('click',()=>copy(build(),'ok'));
 $('copyr').addEventListener('click',()=>copy($('rules').textContent,'okr'));
 
 document.addEventListener('change',e=>{if(e.target.id==='useaddr'&&S.from){S.from.shown=e.target.checked;saved=true;update()}});
+// on phones, bring the field to the top of the screen so the suggestions fit above the keyboard
+for(const id of ['from','to'])$(id).addEventListener('focus',()=>{
+ if(!matchMedia('(pointer:coarse)').matches)return;
+ const go=()=>$(id).closest('.f').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+ setTimeout(go,350);
+});
 /* ---------- start ---------- */
 const APP=/github\.io$/.test(location.hostname)?location.origin+location.pathname.replace(/index\.html$/,''):'';
 if(APP)$('applink').textContent=APP;
