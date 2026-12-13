@@ -462,50 +462,59 @@ $('copyr').addEventListener('click',()=>copy($('rules').textContent,'okr'));
 const CATS=[
  ['townhall','[amenity=townhall]','Mairie'],
  ['carpool','[amenity=parking][~"^(carpool|park_ride)$"~"^(designated|yes)$"]','Aire de covoiturage'],
- ['tourism','[tourism=information][information=office]','Office de tourisme'],
- ['market','[amenity=marketplace]','Place du marché'],
  ['station','[railway=station]','Gare'],
+ ['market','[amenity=marketplace]','Place du marché'],
+ ['square','[place=square][name]','Place'],
+ ['square2','[highway=pedestrian][area=yes][name~"^Place ",i]','Place'],
+ ['shop','[shop~"^(mall|supermarket)$"]','Supermarché'],
  ['school','[amenity=school][name~"^(Collège|Lycée)",i]',''],
+ ['tourism','[tourism=information][information=office]','Office de tourisme'],
  ['hall','[amenity~"^(community_centre|events_venue)$"]','Salle des fêtes'],
  ['stadium','[leisure=stadium]','Stade']];
 let rdvKey='',rdvList=[];
 function rdvLabel(c,t,town){
  const n=(t.name||'').trim();
- if(c[0]==='school')return n;
+ if(c[0]==='school'||c[0].startsWith('square'))return n;
+ if(c[0]==='shop')return n?`Parking ${n}`:'';
  if(c[0]==='station')return 'Gare'+(n?` de ${n.replace(/^gare (de |d')?/i,'')}`:town?` de ${town}`:'');
  if(c[0]==='townhall')return n&&!/^mairie$/i.test(n)?n:`Mairie${town?' de '+town:''}`;
  if(n&&n.length<45&&!new RegExp('^'+c[2]+'$','i').test(n))return n;
  return c[2]+(town&&c[0]!=='carpool'?` de ${town}`:'');
 }
+function match(k,t){
+ if(k==='townhall')return t.amenity==='townhall';
+ if(k==='carpool')return t.amenity==='parking'&&/^(designated|yes)$/.test(t.carpool||t.park_ride||'');
+ if(k==='station')return t.railway==='station';
+ if(k==='market')return t.amenity==='marketplace';
+ if(k==='square'||k==='square2')return !!t.name&&(t.place==='square'||(t.highway==='pedestrian'&&/^place /i.test(t.name)));
+ if(k==='shop')return t.shop==='mall'||t.shop==='supermarket';
+ if(k==='school')return t.amenity==='school'&&/^(collège|lycée)/i.test(t.name||'');
+ if(k==='tourism')return t.tourism==='information'&&t.information==='office';
+ if(k==='hall')return t.amenity==='community_centre'||t.amenity==='events_venue';
+ if(k==='stadium')return t.leisure==='stadium';
+}
 async function loadRdv(){
  const a=S.from;if(!a?.lat){$('rdvbox').hidden=true;return}
  const key=a.lat.toFixed(3)+','+a.lng.toFixed(3);if(key===rdvKey)return;rdvKey=key;
- const R=2500,q='[out:json][timeout:12];('+CATS.map(c=>`nwr(around:${R},${a.lat},${a.lng})${c[1]};`).join('')+');out center tags 60;';
+ const R=2500,q='[out:json][timeout:12];('+CATS.map(c=>`nwr(around:${R},${a.lat},${a.lng})${c[1]};`).join('')+');out center tags 120;';
  try{
   const c=new AbortController();setTimeout(()=>c.abort(),12000);
   const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:c.signal});
   const j=await r.json();if(key!==rdvKey)return;
+  const town=a.n&&a.n!=='Point sur la carte'?a.n:'';
+  const near=(k,from)=>{let best=null,bd=1e9;for(const e of j.elements){const t=e.tags||{};const p=e.center||e;if(p.lat==null||!match(k,t))continue;const d=hav(from,{lat:p.lat,lng:p.lon});if(d<bd){bd=d;best={t,p:{lat:p.lat,lng:p.lon}}}}return best};
+  const hall=near('townhall',a);
   const out=[];
   for(const c of CATS){
-   let best=null,bd=1e9;
-   for(const e of j.elements){const t=e.tags||{};const p=e.center||e;if(p.lat==null)continue;
-    if(!match(c[0],t))continue;const d=hav(a,{lat:p.lat,lng:p.lon});if(d<bd){bd=d;best=t}}
-   if(best){const l=rdvLabel(c,best,a.n&&a.n!=='Point sur la carte'?a.n:'');if(l&&!out.includes(l))out.push(l)}
+   if(c[0]==='square2')continue;
+   // the main square: the named square closest to the town hall (or to the start)
+   const b=c[0]==='square'?(near('square',hall?hall.p:a)):near(c[0],a);
+   if(!b)continue;const l=rdvLabel(c,b.t,town);if(l&&!out.includes(l))out.push(l);
   }
-  rdvList=out.slice(0,7);
+  rdvList=out.slice(0,8);
   $('rdvs').innerHTML=rdvList.map((l,i)=>`<button type="button" class="chip" data-r="${i}">${esc(l)}</button>`).join('');
   $('rdvbox').hidden=!rdvList.length;
  }catch(e){$('rdvbox').hidden=true}
-}
-function match(k,t){
- if(k==='townhall')return t.amenity==='townhall';
- if(k==='carpool')return t.amenity==='parking'&&/^(designated|yes)$/.test(t.carpool||t.park_ride||'');
- if(k==='tourism')return t.tourism==='information'&&t.information==='office';
- if(k==='market')return t.amenity==='marketplace';
- if(k==='station')return t.railway==='station';
- if(k==='school')return t.amenity==='school'&&/^(collège|lycée)/i.test(t.name||'');
- if(k==='hall')return t.amenity==='community_centre'||t.amenity==='events_venue';
- if(k==='stadium')return t.leisure==='stadium';
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b){S.rdv=rdvList[+b.dataset.r];$('rdv').value=S.rdv;update()}});
 
