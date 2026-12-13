@@ -70,6 +70,8 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 .rmret{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 14px;border:1.5px solid light-dark(#c9d2cd,#4a5550);border-radius:999px;background:light-dark(#fff,#1d2421);color:var(--ink);font:inherit;font-size:.9rem;font-weight:700;cursor:pointer}
 .rmret span{font-size:1rem;line-height:1}
 .rmret:hover,.rmret:active{border-color:#e5484d;color:#e5484d}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+#tarifs,#regles,#faq{scroll-margin-top:12px}
 .link{background:none;border:0;padding:0;font:inherit;color:var(--g2);text-decoration:underline;cursor:pointer}
 aside{position:sticky;top:16px;display:grid;gap:16px}
 @media(max-width:860px){aside{position:static}}
@@ -103,7 +105,7 @@ footer a{color:#fff}
 </head>
 <body>
 <header class="band">
- <span id="ver">v0.31 · 13 déc. 23h41</span>
+ <span id="ver">v0.32 · 13 déc. 23h42</span>
  <div class="in">
   <div>
    <h1>Covoiturage de proximité</h1>
