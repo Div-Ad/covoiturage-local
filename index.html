@@ -92,7 +92,7 @@ footer a{color:#fff}
 </head>
 <body>
 <header class="band">
- <span id="ver">v0.15 · 13 déc. 22h36</span>
+ <span id="ver">v0.16 · 13 déc. 22h40</span>
  <div class="in">
   <div>
    <h1>Covoiturage de proximité</h1>
@@ -114,11 +114,6 @@ footer a{color:#fff}
     <ul class="sug" id="from-s" hidden></ul>
    </div>
    <p class="hint" id="from-a" hidden></p>
-  </div>
-  <div class="f">
-   <label for="rdv"><span class="em">📌</span> Point de rendez-vous <span style="font-weight:400;color:var(--mute)">(facultatif)</span></label>
-   <input type="text" id="rdv" maxlength="100" placeholder="Ex. parking de la mairie">
-   <div class="sub" id="rdvbox" hidden><span class="hint" style="margin:0" id="rdvmsg">Suggestions :</span><div class="chips sm" id="rdvs"></div></div>
   </div>
   <div class="f">
    <label for="to"><span class="em">📍</span> Destination</label>
@@ -298,7 +293,7 @@ function build(){
  if(S.ret.on)L.push(`${clock(S.ret)} Retour : ${leg(S.ret)}`);
  L.push(`👥 Places : ${S.seats}`);
  if(k)L.push(`🪙 Participation : ${eur(price(k))} par passager et par trajet, en espèces (prévoir la monnaie)`);
- if(S.rdv.trim())L.push(`📌 Rendez-vous : ${S.rdv.trim()}`);
+ if(S.from?.typed&&S.from.street)L.push(`📌 Rendez-vous : ${S.from.street}, ${S.from.n}`);
  if(S.note.trim())L.push(`📝 Précision : ${S.note.trim()}`);
  if(k)L.push(`_${Math.round(k)} km${route.src==='osrm'&&!S.kmEdited?' par la route':''}, tarif conseillé 10 cts/km_`);
  L.push('');
@@ -309,8 +304,8 @@ function build(){
 function update(){
  document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',String(get(b.dataset.k))===b.dataset.v));
  $('dother').hidden=S.day!=='other';
- const A=S.from?.addr;$('from-a').hidden=!A;
- if(A)$('from-a').innerHTML=`Adresse précise : ${esc(A)}. Seule la commune apparaît dans le message. <button type="button" class="link" id="asrdv">En faire le point de rendez-vous</button>`;
+ const A=S.from?.addr&&!S.from.typed?S.from.addr:'';$('from-a').hidden=!A;
+ if(A)$('from-a').textContent=`Position repérée : ${A}. Seule la commune apparaît dans le message ; pour donner un lieu de rendez-vous, tapez son adresse dans Départ.`;
  $('dethint').hidden=!S.detour;
  $('retbox').hidden=!S.ret.on;$('addret').hidden=S.ret.on;$('go-ic').textContent=clock(S.go);$('ret-ic').textContent=clock(S.ret);$('retlab').textContent=`Retour ${S.to?.n||'B'} → ${S.from?.n||'A'}, le même jour`;
  for(const k of ['go','ret']){
@@ -340,7 +335,7 @@ let rq=0;
 async function calc(){
  const id=++rq;S.kmEdited=false;
  const a=S.from,b=S.to;
- drawPins();loadRdv();
+ drawPins();
  if(!a?.lat||!b?.lat){route={km:null,min:null,src:''};drawLine(null);update();return}
  route={km:hav(a,b)*1.3,min:null,src:'est'};drawLine([[a.lat,a.lng],[b.lat,b.lng]],true);fit();update();
  try{
@@ -388,12 +383,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)
 /* ---------- autocomplete ---------- */
 function local(q){q=norm(q);if(q.length<2)return[];const a=T.filter(t=>t.k.startsWith(q)),b=T.filter(t=>!t.k.startsWith(q)&&t.k.includes(q));return a.concat(b).slice(0,6).map(t=>({n:t.n,lat:t.lat,lng:t.lng,sub:t.d}))}
 async function search(q){
- if(online&&q.trim().length>=3){try{const c=new AbortController();setTimeout(()=>c.abort(),3000);const r=await fetch('https://api-adresse.data.gouv.fr/search/?limit=6&autocomplete=1&q='+encodeURIComponent(q),{signal:c.signal});const j=await r.json();const f=j.features.map(f=>({n:f.properties.city,addr:f.properties.type==='municipality'?null:f.properties.label,lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0],sub:f.properties.type==='municipality'?f.properties.postcode:f.properties.context.split(',')[0]}));if(f.length)return f}catch(e){}}
+ if(online&&q.trim().length>=3){try{const c=new AbortController();setTimeout(()=>c.abort(),3000);const r=await fetch('https://api-adresse.data.gouv.fr/search/?limit=6&autocomplete=1&q='+encodeURIComponent(q),{signal:c.signal});const j=await r.json();const f=j.features.map(f=>({n:f.properties.city,addr:f.properties.type==='municipality'?null:f.properties.label,street:f.properties.type==='municipality'?null:f.properties.name,lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0],sub:f.properties.type==='municipality'?f.properties.postcode:f.properties.context.split(',')[0]}));if(f.length)return f}catch(e){}}
  return local(q);
 }
 function ac(key){
  const inp=$(key),ul=$(key+'-s');let items=[],act=-1,t;
- const pick=it=>{S[key]={n:it.n,addr:it.addr||null,lat:it.lat,lng:it.lng};inp.value=it.addr||it.n;ul.hidden=true;saved=true;calc()};
+ const pick=it=>{S[key]={n:it.n,addr:it.addr||null,street:it.street||null,typed:!!it.street,lat:it.lat,lng:it.lng};inp.value=it.addr||it.n;ul.hidden=true;saved=true;calc()};
  const show=()=>{ul.innerHTML=items.map((it,i)=>`<li><button type="button" data-i="${i}" class="${i===act?'act':''}">${esc(it.addr||it.n)} <small>${esc(it.sub||'')}</small></button></li>`).join('');ul.hidden=!items.length};
  inp.addEventListener('input',()=>{S[key]={n:inp.value.trim()};saved=true;route={km:null,min:null,src:''};update();clearTimeout(t);t=setTimeout(async()=>{const q=inp.value;const r=await search(q);if(q===inp.value){items=r;act=-1;show()}},200)});
  inp.addEventListener('keydown',e=>{if(ul.hidden)return;if(e.key==='ArrowDown'){act=Math.min(items.length-1,act+1);show();e.preventDefault()}else if(e.key==='ArrowUp'){act=Math.max(0,act-1);show();e.preventDefault()}else if(e.key==='Enter'){e.preventDefault();pick(items[Math.max(0,act)])}else if(e.key==='Escape')ul.hidden=true});
@@ -448,12 +443,10 @@ document.addEventListener('click',e=>{
 });
 for(const k of ['go','ret'])$(k+'-time').addEventListener('input',e=>{if(e.target.value){S[k].time=e.target.value;saved=true;update()}});
 $('date').value=S.date;$('date').addEventListener('input',e=>{S.date=e.target.value;update()});
-$('rdv').value=S.rdv;$('rdv').addEventListener('input',e=>{S.rdv=e.target.value;update()});
-document.addEventListener('click',e=>{if(e.target.id==='asrdv'&&S.from?.addr){S.rdv=S.from.addr;$('rdv').value=S.rdv;update()}});
 $('note').value=S.note;$('note').addEventListener('input',e=>{S.note=e.target.value;update()});
 $('km').addEventListener('input',e=>{const v=+e.target.value;if(v>0){S.km=v;S.kmEdited=true;saved=true;update()}});
 $('recalc').addEventListener('click',()=>{S.kmEdited=false;update()});
-$('reset').addEventListener('click',()=>{const f=S.from;S=JSON.parse(JSON.stringify(DEF));S.from=f;S.to=null;S.go={mode:'flex',time:'08:00',moment:'matin',slot:'7h–9h'};S.ret.on=false;$('to').value='';$('note').value='';$('rdv').value='';saved=true;calc();$('to').focus()});
+$('reset').addEventListener('click',()=>{const f=S.from;S=JSON.parse(JSON.stringify(DEF));S.from=f;S.to=null;S.go={mode:'flex',time:'08:00',moment:'matin',slot:'7h–9h'};S.ret.on=false;$('to').value='';$('note').value='';saved=true;calc();$('to').focus()});
 $('frm').addEventListener('submit',e=>e.preventDefault());
 
 const copy=(txt,out)=>{const done=()=>{$(out).textContent='Copié. Collez-le dans le groupe.';setTimeout(()=>$(out).textContent='',4000)};
@@ -461,77 +454,6 @@ const copy=(txt,out)=>{const done=()=>{$(out).textContent='Copié. Collez-le dan
 const fallback=(txt,done)=>{const ta=$('raw');ta.value=txt;ta.hidden=false;ta.select();try{document.execCommand('copy');done()}catch(e){}ta.hidden=true;update()};
 $('copy').addEventListener('click',()=>copy(build(),'ok'));
 $('copyr').addEventListener('click',()=>copy($('rules').textContent,'okr'));
-
-/* ---------- meeting points (OpenStreetMap) ---------- */
-const CATS=[
- ['townhall','[amenity=townhall]','Mairie'],
- ['carpool','[amenity=parking][~"^(carpool|park_ride)$"~"^(designated|yes)$"]','Aire de covoiturage'],
- ['station','[railway=station]','Gare'],
- ['market','[amenity=marketplace]','Place du marché'],
- ['square','[place=square][name]','Place'],
- ['square2','[highway=pedestrian][area=yes][name~"^Place ",i]','Place'],
- ['shop','[shop~"^(mall|supermarket)$"]','Supermarché'],
- ['school','[amenity=school][name~"^(Collège|Lycée)",i]',''],
- ['tourism','[tourism=information][information=office]','Office de tourisme'],
- ['hall','[amenity~"^(community_centre|events_venue)$"]','Salle des fêtes'],
- ['stadium','[leisure=stadium]','Stade']];
-let rdvKey='',rdvList=[];
-function rdvLabel(c,t,town){
- const n=(t.name||'').trim();
- if(c[0]==='school'||c[0].startsWith('square'))return n;
- if(c[0]==='shop')return n?`Parking ${n}`:'';
- if(c[0]==='station')return 'Gare'+(n?` de ${n.replace(/^gare (de |d')?/i,'')}`:town?` de ${town}`:'');
- if(c[0]==='townhall')return n&&!/^mairie$/i.test(n)?n:`Mairie${town?' de '+town:''}`;
- if(n&&n.length<45&&!new RegExp('^'+c[2]+'$','i').test(n))return n;
- return c[2]+(town&&c[0]!=='carpool'?` de ${town}`:'');
-}
-function match(k,t){
- if(k==='townhall')return t.amenity==='townhall';
- if(k==='carpool')return t.amenity==='parking'&&!!t.carpool&&t.carpool!=='no';
- if(k==='station')return t.railway==='station';
- if(k==='market')return t.amenity==='marketplace';
- if(k==='square'||k==='square2')return !!t.name&&(t.place==='square'||(t.highway==='pedestrian'&&/^place /i.test(t.name)));
- if(k==='shop')return t.shop==='mall'||t.shop==='supermarket';
- if(k==='school')return t.amenity==='school'&&/^(collège|lycée)/i.test(t.name||'');
- if(k==='tourism')return t.tourism==='information'&&t.information==='office';
- if(k==='hall')return t.amenity==='community_centre'||t.amenity==='events_venue';
- if(k==='stadium')return t.leisure==='stadium';
-}
-const OVP=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
-const QRY=(la,lo,R)=>`[out:json][timeout:8];(nwr(around:${R},${la},${lo})[amenity~"^(townhall|marketplace|community_centre|events_venue)$"];nwr(around:${R},${la},${lo})[railway=station];nwr(around:${R},${la},${lo})[amenity=parking][carpool];nwr(around:${R},${la},${lo})[shop~"^(supermarket|mall)$"];nwr(around:${R},${la},${lo})[amenity=school][name~"^(Coll|Lyc)"];nwr(around:${R},${la},${lo})[tourism=information][information=office];nwr(around:${R},${la},${lo})[leisure=stadium];nwr(around:${R},${la},${lo})[place=square][name];);out center 120;`;
-const baseRdv=a=>{const t=a.n&&a.n!=='…'&&a.n!=='Point sur la carte'?a.n:'';return t?[`Mairie de ${t}`]:[]};
-function renderRdv(){$('rdvmsg').textContent='Suggestions :';$('rdvs').innerHTML=rdvList.map((l,i)=>`<button type="button" class="chip" data-r="${i}">${esc(l)}</button>`).join('');$('rdvbox').hidden=!rdvList.length}
-function showRdv(els,a){
- const town=a.n&&a.n!=='Point sur la carte'?a.n:'';
- const near=(k,from)=>{let best=null,bd=1e9;for(const e of els){const t=e.tags||{};const p=e.center||e;if(p.lat==null||!match(k,t))continue;const d=hav(from,{lat:p.lat,lng:p.lon});if(d<bd){bd=d;best={t,p:{lat:p.lat,lng:p.lon}}}}return best};
- const hall=near('townhall',a);const out=baseRdv(a);
- for(const c of CATS){if(c[0]==='square2'||(c[0]==='townhall'&&out.length))continue;
-  const b=c[0]==='square'?near('square',hall?hall.p:a):near(c[0],a);
-  if(!b)continue;const l=rdvLabel(c,b.t,town);if(l&&!out.includes(l))out.push(l)}
- rdvList=out.slice(0,8);renderRdv();
-}
-async function loadRdv(force){
- const a=S.from,box=$('rdvbox'),msg=$('rdvmsg');
- // a precise address needs no suggestion; a village gets its mairie first, then open-data extras
- if(!a?.lat||a.addr){box.hidden=true;rdvKey='';return}
- const key=a.lat.toFixed(3)+','+a.lng.toFixed(3);if(key===rdvKey&&!force)return;rdvKey=key;
- // cache: the same departure again is instant
- let cache={};try{cache=JSON.parse(localStorage.getItem('covoit-rdv'))||{}}catch(e){}
- if(cache[key]&&!force){showRdv(cache[key],a);return}
- rdvList=baseRdv(a);renderRdv();
- const body='data='+encodeURIComponent(QRY(a.lat,a.lng,2000));
- const ctrls=OVP.map(()=>new AbortController());const timer=setTimeout(()=>ctrls.forEach(c=>c.abort()),9000);
- let els=null;
- try{els=await Promise.any(OVP.map((url,i)=>fetch(url,{method:'POST',body,headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ctrls[i].signal}).then(r=>r.ok?r.json():Promise.reject()).then(j=>j.elements)))}catch(e){}
- clearTimeout(timer);ctrls.forEach(c=>c.abort());
- if(key!==rdvKey)return;
- if(!els)return;
- const slim=els.map(e=>({tags:e.tags,lat:(e.center||e).lat,lon:(e.center||e).lon}));
- try{cache[key]=slim;const ks=Object.keys(cache);if(ks.length>30)delete cache[ks[0]];localStorage.setItem('covoit-rdv',JSON.stringify(cache))}catch(e){}
- showRdv(slim,a);
-}
-document.addEventListener('click',e=>{if(e.target.id==='rdvretry')loadRdv(true)});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b){S.rdv=rdvList[+b.dataset.r];$('rdv').value=S.rdv;update()}});
 
 /* ---------- start ---------- */
 const APP=/github\.io$/.test(location.hostname)?location.origin+location.pathname.replace(/index\.html$/,''):'';
