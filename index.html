@@ -30,10 +30,10 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
 form{display:grid;gap:22px}
 .f{scroll-margin-top:12px}
-.when{--g2:light-dark(#e5484d,#ff6369)}
-.seats{--g2:light-dark(#1565c0,#5b9bf0)}
-.f>label,.f>.lab{color:var(--g2)}
-.plain>label{color:var(--ink)}
+/* button colours by family; titles stay black */
+form .f{--g2:light-dark(#e5484d,#ff6369)}
+form .f.when{--g2:light-dark(#1f7a55,#3fb07f)}
+form .f.seats{--g2:light-dark(#1565c0,#5b9bf0)}
 .f>label,.lab{display:block;font-weight:800;margin-bottom:8px}
 .row{display:flex;gap:8px;position:relative}
 input[type=text],input[type=time],input[type=date],input[type=number]{font:inherit;font-size:16px;height:48px;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);width:100%}
@@ -99,7 +99,7 @@ footer a{color:#fff}
 </head>
 <body>
 <header class="band">
- <span id="ver">v0.25 · 13 déc. 23h24</span>
+ <span id="ver">v0.26 · 13 déc. 23h30</span>
  <div class="in">
   <div>
    <h1>Covoiturage de proximité</h1>
