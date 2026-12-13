@@ -93,7 +93,7 @@ footer a{color:#fff}
 </head>
 <body>
 <header class="band">
- <span id="ver">v0.18 · 13 déc. 22h48</span>
+ <span id="ver">v0.19 · 13 déc. 22h54</span>
  <div class="in">
   <div>
    <h1>Covoiturage de proximité</h1>
@@ -287,16 +287,16 @@ function build(){
  const L=[];
  L.push(`🚗 *Covoiturage – ${d?cap(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})):'date à préciser'}*`);
  const tags=[S.detour?'':'trajet direct',S.ret.on?'aller-retour':''].filter(Boolean).join(', ');
- L.push(`📍 *${from} → ${to}*${tags?` (${tags})`:''}`);
+ // city in bold, the precise place (if chosen or typed) in brackets
+ const place=p=>p?.n?`*${p.n}*`+(p.street&&(p.typed||p.shown)&&norm(p.street)!==norm(p.n)?` (${p.street})`:''):'…';
+ L.push(`📍 ${place(S.from)} → ${place(S.to)}${tags?` (${tags})`:''}`);
  if(S.detour)L.push('🔀 Petit détour possible : dites-moi où vous prendre');
  L.push('');
  L.push(`${clock(S.go)} Aller : ${leg(S.go)}`);
  if(S.ret.on)L.push(`${clock(S.ret)} Retour : ${leg(S.ret)}`);
  L.push(`👥 Places : ${S.seats}`);
- if(k)L.push(`🪙 Participation : ${eur(price(k))} par passager et par trajet, en espèces (prévoir la monnaie)`);
- if(S.from?.street&&(S.from.typed||S.from.shown))L.push(`📌 Rendez-vous : ${S.from.street}, ${S.from.n}`);
+ if(k)L.push(`🪙 Participation : ${eur(price(k))} (≈ ${k} km) par passager et par trajet, en espèces (prévoir la monnaie)`);
  if(S.note.trim())L.push(`📝 Précision : ${S.note.trim()}`);
- if(k)L.push(`_${Math.round(k)} km${route.src==='osrm'&&!S.kmEdited?' par la route':''}, tarif conseillé 10 cts/km_`);
  L.push('');
  L.push('💬 Intéressé·e ? Écrivez-moi en privé.');
  return L.join('\n');
