@@ -74,6 +74,11 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 .rmret:hover,.rmret:active{border-color:#e5484d;color:#e5484d}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 #tarifs,#regles,#faq{scroll-margin-top:12px}
+.gico{margin-top:28px;display:grid;justify-items:start;gap:10px}
+.gico h3{margin:0;font-size:18px}
+.gico img{display:block;border-radius:16px}
+.gico p{margin:0;font-size:14px;color:var(--mute)}
+.gico .btn{text-decoration:none}
 .link{background:none;border:0;padding:0;font:inherit;color:var(--g2);text-decoration:underline;cursor:pointer}
 aside{position:sticky;top:16px;display:grid;gap:16px}
 @media(max-width:860px){aside{position:static}}
@@ -107,7 +112,7 @@ footer a{color:#fff}
 </head>
 <body>
 <header class="band">
- <span id="ver">v0.35 · 13 déc. 23h52</span>
+ <span id="ver">v0.36 · 13 déc. 23h53</span>
  <div class="in">
   <div>
    <h1><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2e6152"/><path d="M18 34l4.2-10.2A3 3 0 0 1 25 22h14a3 3 0 0 1 2.8 1.8L46 34z" fill="#fff"/><rect x="9" y="32" width="46" height="13" rx="5" fill="#fff"/><path d="M23.5 32l3-7H31v7zM33 32v-7h4.5l3 7z" fill="#2e6152"/><circle cx="20" cy="45" r="4.2" fill="#ffd23f" stroke="#2e6152" stroke-width="2.5"/><circle cx="44" cy="45" r="4.2" fill="#ffd23f" stroke="#2e6152" stroke-width="2.5"/><path d="M28 49q4 3 8 0" fill="none" stroke="#ffd23f" stroke-width="2.6" stroke-linecap="round"/></svg><span>Covoiturage de proximité</span></h1>
@@ -210,6 +215,7 @@ footer a{color:#fff}
    <h2>Les règles du groupe, prêtes à coller</h2>
    <p>À mettre dans la description du groupe WhatsApp. Un groupe par bassin de vie (15 à 20 km autour d'un bourg) reste lisible ; au-delà, mieux vaut en créer un deuxième.</p>
    <div class="acts"><button type="button" class="btn p" id="copyr">Copier les règles</button><span class="ok" id="okr" aria-live="polite"></span></div>
+   <div class="gico"><h3>L'icône du groupe</h3><img src="icone-covoiturage.png" width="120" height="120" alt="Icône : petite voiture blanche souriante sur fond vert"><a class="btn s" href="icone-covoiturage.png" download="icone-covoiturage.png">Télécharger l'icône</a><p>À mettre en photo du groupe WhatsApp.</p></div>
   </div>
   <pre class="rules" id="rules">Covoiturage de proximité — règles du groupe
 
@@ -241,7 +247,7 @@ Publier un trajet en 30 secondes : <span id="applink">lien de l'appli</span></pr
  </div>
 </section>
 
-<footer class="band"><div class="in"><p style="margin:0 0 8px;font-size:16px;font-weight:600">Sur une idée de Sophie Gorioux, en collaboration avec David et Kate.</p>Carte © contributeurs OpenStreetMap. Itinéraires : OSRM. Adresses : Base Adresse Nationale. Sans connexion à ces services, la distance est estimée à vol d'oiseau + 30 %.<p style="margin:10px 0 0">Icône pour votre groupe WhatsApp : <a href="icone-covoiturage.png" download="icone-covoiturage.png" style="color:#fff;font-weight:600">télécharger l'image (PNG carré)</a></p></div></footer>
+<footer class="band"><div class="in"><p style="margin:0 0 8px;font-size:16px;font-weight:600">Sur une idée de Sophie Gorioux, en collaboration avec David et Kate.</p>Carte © contributeurs OpenStreetMap. Itinéraires : OSRM. Adresses : Base Adresse Nationale. Sans connexion à ces services, la distance est estimée à vol d'oiseau + 30 %.</div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
