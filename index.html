@@ -93,7 +93,7 @@ footer a{color:#fff}
 </head>
 <body>
 <header class="band">
- <span id="ver">v0.17 · 13 déc. 22h43</span>
+ <span id="ver">v0.18 · 13 déc. 22h48</span>
  <div class="in">
   <div>
    <h1>Covoiturage de proximité</h1>
@@ -402,11 +402,27 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)
 
 /* ---------- autocomplete ---------- */
 function local(q){q=norm(q);if(q.length<2)return[];const a=T.filter(t=>t.k.startsWith(q)),b=T.filter(t=>!t.k.startsWith(q)&&t.k.includes(q));return a.concat(b).slice(0,6).map(t=>({n:t.n,lat:t.lat,lng:t.lng,sub:t.d}))}
+// Photon (OpenStreetMap) knows the places people name: squares, shops, stations, schools…
+async function photon(q){
+ try{const c=new AbortController();const t=setTimeout(()=>c.abort(),3500);
+  const near=S.from?.lat?`&lat=${S.from.lat}&lon=${S.from.lng}`:'&lat=44.8&lon=-0.4';
+  const r=await fetch('https://photon.komoot.io/api/?limit=6&lang=fr&bbox=-5.5,41.2,9.7,51.2&q='+encodeURIComponent(q)+near,{signal:c.signal});clearTimeout(t);
+  if(!r.ok)return[];const j=await r.json();
+  return (j.features||[]).filter(f=>!f.properties.countrycode||f.properties.countrycode==='FR').map(f=>{const p=f.properties,c=f.geometry.coordinates;
+   if(p.osm_key==='place'&&/^(city|town|village|hamlet|municipality)$/.test(p.osm_value))return{n:p.name,addr:null,street:null,sub:p.postcode||'',lat:c[1],lng:c[0]};
+   const city=p.city||p.town||p.village||p.locality||'';
+   const nm=p.name||[p.housenumber,p.street].filter(Boolean).join(' ');if(!nm||!city)return null;
+   return{n:city,addr:`${nm}, ${city}`,street:nm,sub:p.postcode||'',lat:c[1],lng:c[0]}}).filter(Boolean);
+ }catch(e){return[]}
+}
 async function search(q){
- if(online&&q.trim().length>=3){
+ if(q.trim().length>=3){
   const near=S.from?.lat?`&lat=${S.from.lat}&lon=${S.from.lng}`:'';
-  const fs=await geo('search?limit=8&autocomplete=1&q='+encodeURIComponent(q)+near);
-  if(fs){const out=[],seen=new Set();for(const x of fs){const it=feat(x);if(!it||it.lat==null)continue;const k=it.addr||it.n;if(seen.has(k))continue;seen.add(k);out.push(it)}if(out.length)return out.slice(0,6)}
+  const [ph,ign]=await Promise.all([photon(q),online?geo('search?limit=8&autocomplete=1&q='+encodeURIComponent(q)+near).then(fs=>(fs||[]).map(feat).filter(x=>x&&x.lat!=null)):[]]);
+  const lists=/^\s*\d/.test(q)?[ign,ph]:[ph,ign];
+  const out=[],seen=new Set();
+  for(const it of lists.flat()){const k=norm(it.addr||it.n);if(seen.has(k))continue;seen.add(k);out.push(it)}
+  if(out.length)return out.slice(0,7);
  }
  return local(q);
 }
