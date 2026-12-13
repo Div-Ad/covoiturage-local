@@ -126,6 +126,16 @@ footer a{color:#fff}
    <p class="hint" id="maphint">Touchez la carte pour placer le point choisi. Les repères A et B se déplacent du doigt.</p>
   </div>
   <div class="f">
+   <span class="lab"><span class="em">🔀</span> Détour ?</span>
+   <div class="chips"><button type="button" class="chip" data-k="detour" data-v="false">Trajet direct</button><button type="button" class="chip" data-k="detour" data-v="true">Petit détour possible</button></div>
+   <p class="hint" id="dethint">Les personnes qui habitent sur le chemin oseront vous demander de passer les prendre.</p>
+  </div>
+  <div class="f">
+   <label for="rdv"><span class="em">📌</span> Point de rendez-vous <span style="font-weight:400;color:var(--mute)">(facultatif)</span></label>
+   <input type="text" id="rdv" maxlength="100" placeholder="Ex. parking de la mairie">
+   <div class="sub" id="rdvbox" hidden><span class="hint" style="margin:0">Lieux connus près du départ :</span><div class="chips sm" id="rdvs"></div></div>
+  </div>
+  <div class="f">
    <span class="lab">Distance</span>
    <div class="km"><input type="number" id="km" min="1" max="300" step="1" inputmode="numeric" aria-label="Distance en kilomètres"><span>km</span><button type="button" class="link" id="recalc" hidden>recalculer</button></div>
    <p class="net" id="net"></p>
@@ -149,15 +159,6 @@ footer a{color:#fff}
    <div class="chips">
     <button type="button" class="chip" data-k="seats" data-v="1">1</button><button type="button" class="chip" data-k="seats" data-v="2">2</button><button type="button" class="chip" data-k="seats" data-v="3">3</button><button type="button" class="chip" data-k="seats" data-v="4">4</button>
    </div>
-  </div>
-  <div class="f">
-   <span class="lab"><span class="em">🔀</span> Détour</span>
-   <div class="chips"><button type="button" class="chip" data-k="detour" data-v="false">Trajet direct</button><button type="button" class="chip" data-k="detour" data-v="true">Petit détour possible</button></div>
-   <p class="hint">Les personnes qui habitent sur le chemin oseront vous demander de passer les prendre.</p>
-  </div>
-  <div class="f">
-   <label for="rdv"><span class="em">📌</span> Point de rendez-vous <span style="font-weight:400;color:var(--mute)">(facultatif)</span></label>
-   <input type="text" id="rdv" maxlength="100" placeholder="Ex. parking de la mairie">
   </div>
   <div class="f">
    <label for="note"><span class="em">📝</span> Précision <span style="font-weight:400;color:var(--mute)">(facultatif)</span></label>
@@ -285,13 +286,14 @@ function build(){
  const d=dateOf();const k=curKm();const from=S.from?.n||'…',to=S.to?.n||'…';
  const L=[];
  L.push(`🚗 *Covoiturage – ${d?cap(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})):'date à préciser'}*`);
- L.push(`📍 *${from} → ${to}*${S.ret.on?' (aller-retour)':''}`);
+ const tags=[S.detour?'':'trajet direct',S.ret.on?'aller-retour':''].filter(Boolean).join(', ');
+ L.push(`📍 *${from} → ${to}*${tags?` (${tags})`:''}`);
+ if(S.detour)L.push('🔀 Petit détour possible : dites-moi où vous prendre');
  L.push('');
  L.push(`${clock(S.go)} Aller : ${leg(S.go)}`);
  if(S.ret.on)L.push(`${clock(S.ret)} Retour : ${leg(S.ret)}`);
  L.push(`👥 Places : ${S.seats}`);
  if(k)L.push(`🪙 Participation : ${eur(price(k))} par passager et par trajet, en espèces (prévoir la monnaie)`);
- if(S.detour)L.push('🔀 Petit détour possible : dites-moi où vous prendre');
  if(S.rdv.trim())L.push(`📌 Rendez-vous : ${S.rdv.trim()}`);
  if(S.note.trim())L.push(`📝 Précision : ${S.note.trim()}`);
  if(k)L.push(`_${Math.round(k)} km${route.src==='osrm'&&!S.kmEdited?' par la route':''}, tarif conseillé 10 cts/km_`);
@@ -305,6 +307,7 @@ function update(){
  $('dother').hidden=S.day!=='other';
  const A=S.from?.addr;$('from-a').hidden=!A;
  if(A)$('from-a').innerHTML=`Adresse précise : ${esc(A)}. Seule la commune apparaît dans le message. <button type="button" class="link" id="asrdv">En faire le point de rendez-vous</button>`;
+ $('dethint').hidden=!S.detour;
  $('retbox').hidden=!S.ret.on;$('addret').hidden=S.ret.on;$('go-ic').textContent=clock(S.go);$('ret-ic').textContent=clock(S.ret);$('retlab').textContent=`Retour ${S.to?.n||'B'} → ${S.from?.n||'A'}, le même jour`;
  for(const k of ['go','ret']){
   const L=S[k];
@@ -333,7 +336,7 @@ let rq=0;
 async function calc(){
  const id=++rq;S.kmEdited=false;
  const a=S.from,b=S.to;
- drawPins();
+ drawPins();loadRdv();
  if(!a?.lat||!b?.lat){route={km:null,min:null,src:''};drawLine(null);update();return}
  route={km:hav(a,b)*1.3,min:null,src:'est'};drawLine([[a.lat,a.lng],[b.lat,b.lng]],true);fit();update();
  try{
@@ -454,6 +457,57 @@ const copy=(txt,out)=>{const done=()=>{$(out).textContent='Copié. Collez-le dan
 const fallback=(txt,done)=>{const ta=$('raw');ta.value=txt;ta.hidden=false;ta.select();try{document.execCommand('copy');done()}catch(e){}ta.hidden=true;update()};
 $('copy').addEventListener('click',()=>copy(build(),'ok'));
 $('copyr').addEventListener('click',()=>copy($('rules').textContent,'okr'));
+
+/* ---------- meeting points (OpenStreetMap) ---------- */
+const CATS=[
+ ['townhall','[amenity=townhall]','Mairie'],
+ ['carpool','[amenity=parking][~"^(carpool|park_ride)$"~"^(designated|yes)$"]','Aire de covoiturage'],
+ ['tourism','[tourism=information][information=office]','Office de tourisme'],
+ ['market','[amenity=marketplace]','Place du marché'],
+ ['station','[railway=station]','Gare'],
+ ['school','[amenity=school][name~"^(Collège|Lycée)",i]',''],
+ ['hall','[amenity~"^(community_centre|events_venue)$"]','Salle des fêtes'],
+ ['stadium','[leisure=stadium]','Stade']];
+let rdvKey='',rdvList=[];
+function rdvLabel(c,t,town){
+ const n=(t.name||'').trim();
+ if(c[0]==='school')return n;
+ if(c[0]==='station')return 'Gare'+(n?` de ${n.replace(/^gare (de |d')?/i,'')}`:town?` de ${town}`:'');
+ if(c[0]==='townhall')return n&&!/^mairie$/i.test(n)?n:`Mairie${town?' de '+town:''}`;
+ if(n&&n.length<45&&!new RegExp('^'+c[2]+'$','i').test(n))return n;
+ return c[2]+(town&&c[0]!=='carpool'?` de ${town}`:'');
+}
+async function loadRdv(){
+ const a=S.from;if(!a?.lat){$('rdvbox').hidden=true;return}
+ const key=a.lat.toFixed(3)+','+a.lng.toFixed(3);if(key===rdvKey)return;rdvKey=key;
+ const R=2500,q='[out:json][timeout:12];('+CATS.map(c=>`nwr(around:${R},${a.lat},${a.lng})${c[1]};`).join('')+');out center tags 60;';
+ try{
+  const c=new AbortController();setTimeout(()=>c.abort(),12000);
+  const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:c.signal});
+  const j=await r.json();if(key!==rdvKey)return;
+  const out=[];
+  for(const c of CATS){
+   let best=null,bd=1e9;
+   for(const e of j.elements){const t=e.tags||{};const p=e.center||e;if(p.lat==null)continue;
+    if(!match(c[0],t))continue;const d=hav(a,{lat:p.lat,lng:p.lon});if(d<bd){bd=d;best=t}}
+   if(best){const l=rdvLabel(c,best,a.n&&a.n!=='Point sur la carte'?a.n:'');if(l&&!out.includes(l))out.push(l)}
+  }
+  rdvList=out.slice(0,7);
+  $('rdvs').innerHTML=rdvList.map((l,i)=>`<button type="button" class="chip" data-r="${i}">${esc(l)}</button>`).join('');
+  $('rdvbox').hidden=!rdvList.length;
+ }catch(e){$('rdvbox').hidden=true}
+}
+function match(k,t){
+ if(k==='townhall')return t.amenity==='townhall';
+ if(k==='carpool')return t.amenity==='parking'&&/^(designated|yes)$/.test(t.carpool||t.park_ride||'');
+ if(k==='tourism')return t.tourism==='information'&&t.information==='office';
+ if(k==='market')return t.amenity==='marketplace';
+ if(k==='station')return t.railway==='station';
+ if(k==='school')return t.amenity==='school'&&/^(collège|lycée)/i.test(t.name||'');
+ if(k==='hall')return t.amenity==='community_centre'||t.amenity==='events_venue';
+ if(k==='stadium')return t.leisure==='stadium';
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b){S.rdv=rdvList[+b.dataset.r];$('rdv').value=S.rdv;update()}});
 
 /* ---------- start ---------- */
 const APP=/github\.io$/.test(location.hostname)?location.origin+location.pathname.replace(/index\.html$/,''):'';
