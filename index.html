@@ -51,6 +51,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 .box{border-left:3px solid var(--g2);padding-left:14px}
 [hidden]{display:none!important}
 .sug{position:absolute;z-index:5;left:0;right:56px;top:52px;margin:0;padding:6px;list-style:none;background:var(--card);border:1.5px solid var(--line);border-radius:12px;box-shadow:0 12px 30px #0003}
+#from-s{right:112px}
 .sug button{display:block;width:100%;text-align:left;font:inherit;background:none;border:0;color:var(--ink);padding:10px;border-radius:8px;cursor:pointer;min-height:44px}
 .sug button:hover,.sug button.act{background:var(--alt)}
 .sug small{color:var(--mute)}
@@ -94,7 +95,7 @@ footer a{color:#fff}
 </head>
 <body>
 <header class="band">
- <span id="ver">v0.21 · 13 déc. 23h05</span>
+ <span id="ver">v0.22 · 13 déc. 23h07</span>
  <div class="in">
   <div>
    <h1>Covoiturage de proximité</h1>
@@ -113,6 +114,7 @@ footer a{color:#fff}
    <div class="row">
     <input type="text" id="from" placeholder="Votre commune">
     <button type="button" class="ib" id="geo" title="Utiliser ma position" aria-label="Utiliser ma position"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+    <button type="button" class="ib mic" id="micfrom" data-f="from" title="Dicter le départ" aria-label="Dicter le départ" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
     <ul class="sug" id="from-s" hidden></ul>
    </div>
    <p class="hint" id="from-a" hidden></p>
@@ -121,15 +123,14 @@ footer a{color:#fff}
    <label for="to"><span class="em">📍</span> Destination</label>
    <div class="row">
     <input type="text" id="to" placeholder="Où allez-vous ?">
-    <button type="button" class="ib" id="mic" title="Dicter la destination" aria-label="Dicter la destination" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button type="button" class="ib mic" id="mic" data-f="to" title="Dicter la destination" aria-label="Dicter la destination" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
     <ul class="sug" id="to-s" hidden></ul>
    </div>
    <p class="hint" id="msg">Astuce : sur téléphone, le micro du clavier permet aussi de dicter.</p>
   </div>
   <div class="f" id="mapf">
-   <div class="chips sm" id="pin"><button type="button" class="chip" data-p="from">Placer le départ (A)</button><button type="button" class="chip" data-p="to">Placer la destination (B)</button></div>
    <div id="map" role="application" aria-label="Carte du trajet"></div>
-   <p class="hint" id="maphint">Touchez la carte pour placer le point choisi. Les repères A et B se déplacent du doigt.</p>
+   <p class="hint" id="maphint">Les repères A et B se déplacent du doigt pour ajuster le trajet.</p>
   </div>
   <div class="f">
    <span class="lab"><span class="em">🔀</span> Détour ?</span>
@@ -395,8 +396,7 @@ function initMap(){
  try{
   map=L.map('map',{scrollWheelZoom:false}).setView([44.80,-0.40],10);
   const tl=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(map);
-  let ok=0,bad=0;tl.on('tileload',()=>ok++);tl.on('tileerror',()=>{if(++bad>3&&!ok&&!$('map').hidden){$('map').hidden=true;$('pin').hidden=true;$('maphint').textContent="La carte s'affiche dans la version en ligne de l'appli ; elle est bloquée dans cet aperçu."}});
-  map.on('click',e=>placeAt(pinMode,{lat:e.latlng.lat,lng:e.latlng.lng}));
+  let ok=0,bad=0;tl.on('tileload',()=>ok++);tl.on('tileerror',()=>{if(++bad>3&&!ok&&!$('map').hidden){$('map').hidden=true;$('maphint').textContent="La carte s'affiche dans la version en ligne de l'appli ; elle est bloquée dans cet aperçu."}});
  }catch(e){$('mapf').hidden=true;map=null}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){pinMode=b.dataset.p;syncPin()}});
@@ -453,22 +453,26 @@ $('geo').addEventListener('click',()=>{
  },()=>say('Localisation refusée ou bloquée dans cet aperçu : tapez votre commune.'),{timeout:8000,maximumAge:300000});
 });
 
-/* ---------- dictation ---------- */
-let dict=null,listening=false,rec=null;
+/* ---------- dictation (départ and destination) ---------- */
+let dict=null,listening=false,rec=null,field='to';
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-const clean=t=>t.replace(/^(je vais|je pars|direction|destination)\s*(à|a|au|aux|vers|pour)?\s*/i,'').replace(/^(à|au|vers)\s+/i,'').replace(/[.!?]+$/,'').trim();
-const heard=t=>{const v=clean(t);$('to').value=v;S.to={n:v};pickTo(v)};
-const micState=on=>{listening=on;$('mic').classList.toggle('on',on);$('mic').setAttribute('aria-pressed',on)};
-if(SR)$('mic').hidden=false;
-try{window.claude?.use?.('dictation').then(d=>{if(!d)return;dict=d;$('mic').hidden=false;d.onPartial(({text})=>{$('to').value=text});d.onFinal(({text})=>heard(text));d.onState(({state})=>micState(state==='listening'))}).catch(()=>{})}catch(e){}
-$('mic').addEventListener('click',()=>{
- if(dict){if(listening){dict.stop().catch(()=>{})}else dict.start().catch(e=>{micState(false);say(e&&e.message==='not_granted'?'Micro refusé : tapez la destination.':'Dictée indisponible : tapez la destination.')});return}
+const clean=t=>t.replace(/^(je vais|je pars|je suis|départ|depuis|de|direction|destination)\s*(à|a|au|aux|vers|pour|de|d'|du)?\s*/i,'').replace(/^(à|au|vers|de)\s+/i,'').replace(/[.!?]+$/,'').trim();
+const heard=t=>{const v=clean(t);$(field).value=v;S[field]={n:v};(field==='from'?pickFrom:pickTo)(v)};
+const mics=[...document.querySelectorAll('.mic')];
+const micState=on=>{listening=on;for(const m of mics){const a=on&&m.dataset.f===field;m.classList.toggle('on',a);m.setAttribute('aria-pressed',a)}};
+const showMics=()=>mics.forEach(m=>m.hidden=false);
+if(SR)showMics();
+try{window.claude?.use?.('dictation').then(d=>{if(!d)return;dict=d;showMics();d.onPartial(({text})=>{$(field).value=text});d.onFinal(({text})=>heard(text));d.onState(({state})=>micState(state==='listening'))}).catch(()=>{})}catch(e){}
+for(const m of mics)m.addEventListener('click',()=>{
+ const f=m.dataset.f,what=f==='from'?'le départ':'la destination';
+ if(listening){if(dict)dict.stop().catch(()=>{});else if(rec)rec.stop();if(f===field)return}
+ field=f;
+ if(dict){dict.start().catch(e=>{micState(false);say(e&&e.message==='not_granted'?`Micro refusé : tapez ${what}.`:`Dictée indisponible : tapez ${what}.`)});return}
  if(!SR)return;
- if(rec&&listening){rec.stop();return}
  rec=new SR();rec.lang='fr-FR';rec.interimResults=false;
  rec.onstart=()=>micState(true);rec.onend=()=>micState(false);
  rec.onresult=e=>heard(e.results[0][0].transcript);
- rec.onerror=()=>say('Micro indisponible ici : tapez la destination, ou utilisez le micro du clavier.');
+ rec.onerror=()=>say(`Micro indisponible ici : tapez ${what}, ou utilisez le micro du clavier.`);
  try{rec.start()}catch(e){say('Micro indisponible ici.')}
 });
 
