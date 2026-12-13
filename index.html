@@ -271,7 +271,7 @@ function build(){
  L.push(`🕗 Aller : ${leg(S.go)}`);
  if(S.ret.on)L.push(`🕔 Retour : ${leg(S.ret)}`);
  L.push(`👥 Places : ${S.seats}`);
- if(k)L.push(`💶 Participation : ${eur(price(k))} par passager et par trajet, en espèces (prévoir la monnaie)`);
+ if(k)L.push(`🪙 Participation : ${eur(price(k))} par passager et par trajet, en espèces (prévoir la monnaie)`);
  if(S.note.trim())L.push(`📝 Précision : ${S.note.trim()}`);
  if(k)L.push(`_${Math.round(k)} km${route.src==='osrm'&&!S.kmEdited?' par la route':''}, tarif conseillé 10 cts/km_`);
  L.push('');
