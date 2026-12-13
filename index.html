@@ -92,7 +92,7 @@ footer a{color:#fff}
 </head>
 <body>
 <header class="band">
- <span id="ver">v0.13 · 13 déc. 22h35</span>
+ <span id="ver">v0.14 · 13 déc. 22h36</span>
  <div class="in">
   <div>
    <h1>Covoiturage de proximité</h1>
@@ -116,6 +116,11 @@ footer a{color:#fff}
    <p class="hint" id="from-a" hidden></p>
   </div>
   <div class="f">
+   <label for="rdv"><span class="em">📌</span> Point de rendez-vous <span style="font-weight:400;color:var(--mute)">(facultatif)</span></label>
+   <input type="text" id="rdv" maxlength="100" placeholder="Ex. parking de la mairie">
+   <div class="sub" id="rdvbox" hidden><span class="hint" style="margin:0" id="rdvmsg">Suggestions :</span><div class="chips sm" id="rdvs"></div></div>
+  </div>
+  <div class="f">
    <label for="to"><span class="em">📍</span> Destination</label>
    <div class="row">
     <input type="text" id="to" placeholder="Où allez-vous ?">
@@ -133,11 +138,6 @@ footer a{color:#fff}
    <span class="lab"><span class="em">🔀</span> Détour ?</span>
    <div class="chips"><button type="button" class="chip" data-k="detour" data-v="false">Trajet direct</button><button type="button" class="chip" data-k="detour" data-v="true">Petit détour possible</button></div>
    <p class="hint" id="dethint">Les personnes qui habitent sur le chemin oseront vous demander de passer les prendre.</p>
-  </div>
-  <div class="f">
-   <label for="rdv"><span class="em">📌</span> Point de rendez-vous <span style="font-weight:400;color:var(--mute)">(facultatif)</span></label>
-   <input type="text" id="rdv" maxlength="100" placeholder="Ex. parking de la mairie">
-   <div class="sub" id="rdvbox" hidden><span class="hint" style="margin:0" id="rdvmsg">Lieux connus près du départ :</span><div class="chips sm" id="rdvs"></div></div>
   </div>
   <div class="f">
    <span class="lab">Distance</span>
@@ -499,17 +499,16 @@ function match(k,t){
 }
 const OVP=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 const QRY=(la,lo,R)=>`[out:json][timeout:8];(nwr(around:${R},${la},${lo})[amenity~"^(townhall|marketplace|community_centre|events_venue)$"];nwr(around:${R},${la},${lo})[railway=station];nwr(around:${R},${la},${lo})[amenity=parking][carpool];nwr(around:${R},${la},${lo})[shop~"^(supermarket|mall)$"];nwr(around:${R},${la},${lo})[amenity=school][name~"^(Coll|Lyc)"];nwr(around:${R},${la},${lo})[tourism=information][information=office];nwr(around:${R},${la},${lo})[leisure=stadium];nwr(around:${R},${la},${lo})[place=square][name];);out center 120;`;
+const baseRdv=a=>{const t=a.n&&a.n!=='…'&&a.n!=='Point sur la carte'?a.n:'';return t?[`Mairie de ${t}`]:[]};
+function renderRdv(){$('rdvmsg').textContent='Suggestions :';$('rdvs').innerHTML=rdvList.map((l,i)=>`<button type="button" class="chip" data-r="${i}">${esc(l)}</button>`).join('');$('rdvbox').hidden=!rdvList.length}
 function showRdv(els,a){
  const town=a.n&&a.n!=='Point sur la carte'?a.n:'';
  const near=(k,from)=>{let best=null,bd=1e9;for(const e of els){const t=e.tags||{};const p=e.center||e;if(p.lat==null||!match(k,t))continue;const d=hav(from,{lat:p.lat,lng:p.lon});if(d<bd){bd=d;best={t,p:{lat:p.lat,lng:p.lon}}}}return best};
- const hall=near('townhall',a);const out=[];
- for(const c of CATS){if(c[0]==='square2')continue;
+ const hall=near('townhall',a);const out=baseRdv(a);
+ for(const c of CATS){if(c[0]==='square2'||(c[0]==='townhall'&&out.length))continue;
   const b=c[0]==='square'?near('square',hall?hall.p:a):near(c[0],a);
   if(!b)continue;const l=rdvLabel(c,b.t,town);if(l&&!out.includes(l))out.push(l)}
- rdvList=out.slice(0,8);
- $('rdvmsg').textContent=rdvList.length?'Lieux connus près du départ :':'Aucun lieu connu trouvé près du départ.';
- $('rdvs').innerHTML=rdvList.map((l,i)=>`<button type="button" class="chip" data-r="${i}">${esc(l)}</button>`).join('');
- $('rdvbox').hidden=false;
+ rdvList=out.slice(0,8);renderRdv();
 }
 async function loadRdv(force){
  const a=S.from,box=$('rdvbox'),msg=$('rdvmsg');
@@ -518,14 +517,14 @@ async function loadRdv(force){
  // cache: the same departure again is instant
  let cache={};try{cache=JSON.parse(localStorage.getItem('covoit-rdv'))||{}}catch(e){}
  if(cache[key]&&!force){showRdv(cache[key],a);return}
- box.hidden=false;$('rdvs').innerHTML='';msg.textContent='Recherche de lieux connus…';
+ rdvList=baseRdv(a);renderRdv();
  const body='data='+encodeURIComponent(QRY(a.lat,a.lng,2000));
  const ctrls=OVP.map(()=>new AbortController());const timer=setTimeout(()=>ctrls.forEach(c=>c.abort()),9000);
  let els=null;
  try{els=await Promise.any(OVP.map((url,i)=>fetch(url,{method:'POST',body,headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ctrls[i].signal}).then(r=>r.ok?r.json():Promise.reject()).then(j=>j.elements)))}catch(e){}
  clearTimeout(timer);ctrls.forEach(c=>c.abort());
  if(key!==rdvKey)return;
- if(!els){msg.innerHTML='Les lieux connus ne sont pas disponibles pour le moment. <button type="button" class="link" id="rdvretry">Réessayer</button>';return}
+ if(!els)return;
  const slim=els.map(e=>({tags:e.tags,lat:(e.center||e).lat,lon:(e.center||e).lon}));
  try{cache[key]=slim;const ks=Object.keys(cache);if(ks.length>30)delete cache[ks[0]];localStorage.setItem('covoit-rdv',JSON.stringify(cache))}catch(e){}
  showRdv(slim,a);
