@@ -108,6 +108,7 @@ footer a{color:#fff}
     <button type="button" class="ib" id="geo" title="Utiliser ma position" aria-label="Utiliser ma position"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
     <ul class="sug" id="from-s" hidden></ul>
    </div>
+   <p class="hint" id="from-a" hidden></p>
   </div>
   <div class="f">
    <label for="to">Destination</label>
@@ -149,8 +150,17 @@ footer a{color:#fff}
    </div>
   </div>
   <div class="f">
+   <span class="lab">Détour</span>
+   <div class="chips"><button type="button" class="chip" data-k="detour" data-v="false">Trajet direct</button><button type="button" class="chip" data-k="detour" data-v="true">Petit détour possible</button></div>
+   <p class="hint">Les personnes qui habitent sur le chemin oseront vous demander de passer les prendre.</p>
+  </div>
+  <div class="f">
+   <label for="rdv">Point de rendez-vous <span style="font-weight:400;color:var(--mute)">(facultatif)</span></label>
+   <input type="text" id="rdv" maxlength="100" placeholder="Ex. parking de la mairie">
+  </div>
+  <div class="f">
    <label for="note">Précision <span style="font-weight:400;color:var(--mute)">(facultatif)</span></label>
-   <input type="text" id="note" maxlength="120" placeholder="Ex. rendez-vous parking de la mairie">
+   <input type="text" id="note" maxlength="120" placeholder="Ex. place pour un vélo pliant">
   </div>
  </form>
 
@@ -226,11 +236,12 @@ const T=RAW.split(';').map(s=>{const a=s.split(',');return{n:a[0],lat:+a[1],lng:
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const M={matin:{l:'Matin',s:['7h–9h','9h–10h','10h–12h','Toute la matinée']},midi:{l:'Midi',s:['11h30–12h30','12h–13h','12h–14h']},am:{l:'Après-midi',s:['14h–16h','16h–18h',"Tout l'après-midi"]},soir:{l:'Soir',s:['17h–18h','18h–20h','20h–22h','Toute la soirée']}};
-const DEF={from:{n:'Créon',lat:44.7746,lng:-0.3482},to:{n:'Bordeaux',lat:44.8412,lng:-0.5805},day:'1',date:'',go:{mode:'exact',time:'08:00',moment:'matin',slot:'7h–9h'},ret:{on:false,mode:'flex',time:'17:30',moment:'soir',slot:'17h–18h'},seats:2,note:'',km:null,kmEdited:false};
+const DEF={from:{n:'Créon',lat:44.7746,lng:-0.3482},to:{n:'Bordeaux',lat:44.8412,lng:-0.5805},day:'1',date:'',go:{mode:'exact',time:'08:00',moment:'matin',slot:'7h–9h'},ret:{on:false,mode:'flex',time:'17:30',moment:'soir',slot:'17h–18h'},seats:2,detour:false,rdv:'',note:'',km:null,kmEdited:false};
 const KEY='covoit-v2';
 let S=null,saved=false;
 try{S=JSON.parse(localStorage.getItem(KEY));saved=!!S}catch(e){}
 if(!S||!S.go)S=JSON.parse(JSON.stringify(DEF));
+S.detour=!!S.detour;S.rdv=S.rdv||'';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let route={km:null,min:null,src:''},online=false;
 
@@ -279,6 +290,8 @@ function build(){
  if(S.ret.on)L.push(`${clock(S.ret)} Retour : ${leg(S.ret)}`);
  L.push(`👥 Places : ${S.seats}`);
  if(k)L.push(`🪙 Participation : ${eur(price(k))} par passager et par trajet, en espèces (prévoir la monnaie)`);
+ if(S.detour)L.push('🔀 Petit détour possible : dites-moi où vous prendre');
+ if(S.rdv.trim())L.push(`📌 Rendez-vous : ${S.rdv.trim()}`);
  if(S.note.trim())L.push(`📝 Précision : ${S.note.trim()}`);
  if(k)L.push(`_${Math.round(k)} km${route.src==='osrm'&&!S.kmEdited?' par la route':''}, tarif conseillé 10 cts/km_`);
  L.push('');
@@ -289,6 +302,8 @@ function build(){
 function update(){
  document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',String(get(b.dataset.k))===b.dataset.v));
  $('dother').hidden=S.day!=='other';
+ const A=S.from?.addr;$('from-a').hidden=!A;
+ if(A)$('from-a').innerHTML=`Adresse précise : ${esc(A)}. Seule la commune apparaît dans le message. <button type="button" class="link" id="asrdv">En faire le point de rendez-vous</button>`;
  $('retbox').hidden=!S.ret.on;$('addret').hidden=S.ret.on;$('retlab').textContent=`Retour ${S.to?.n||'B'} → ${S.from?.n||'A'}, le même jour`;
  for(const k of ['go','ret']){
   const L=S[k];
@@ -341,13 +356,13 @@ function drawPins(){
 function drawLine(c,dashed){if(!map)return;if(line)line.remove();line=c?L.polyline(c,{color:getComputedStyle(document.body).getPropertyValue('--g2').trim()||'#114b3a',weight:5,opacity:.85,dashArray:dashed?'6 8':null}).addTo(map):null}
 function fit(){if(!map)return;const a=S.from,b=S.to;if(a?.lat&&b?.lat)map.fitBounds([[a.lat,a.lng],[b.lat,b.lng]],{padding:[40,40],maxZoom:14});else if(a?.lat||b?.lat){const p=a?.lat?a:b;map.setView([p.lat,p.lng],12)}}
 async function nameOf(pt){
- try{const c=new AbortController();setTimeout(()=>c.abort(),3000);const r=await fetch(`https://api-adresse.data.gouv.fr/reverse/?lon=${pt.lng}&lat=${pt.lat}`,{signal:c.signal});const j=await r.json();const f=j.features[0];if(f)return{n:f.properties.city,lat:pt.lat,lng:pt.lng}}catch(e){}
+ try{const c=new AbortController();setTimeout(()=>c.abort(),3000);const r=await fetch(`https://api-adresse.data.gouv.fr/reverse/?lon=${pt.lng}&lat=${pt.lat}`,{signal:c.signal});const j=await r.json();const f=j.features[0];if(f)return{n:f.properties.city,addr:f.properties.type==='municipality'?null:f.properties.label,lat:pt.lat,lng:pt.lng}}catch(e){}
  let best=null,bd=1e9;for(const t of T){const d=hav(pt,t);if(d<bd){bd=d;best=t}}
  return{n:best&&bd<15?best.n:'Point sur la carte',lat:pt.lat,lng:pt.lng};
 }
 async function placeAt(k,pt){
  S[k]={n:'…',...pt};$(k).value='…';
- const it=await nameOf(pt);S[k]=it;$(k).value=it.n;saved=true;
+ const it=await nameOf(pt);S[k]=it;$(k).value=it.addr||it.n;saved=true;
  if(k==='from'&&!S.to?.lat)pinMode='to';
  syncPin();calc();
 }
@@ -365,13 +380,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)
 /* ---------- autocomplete ---------- */
 function local(q){q=norm(q);if(q.length<2)return[];const a=T.filter(t=>t.k.startsWith(q)),b=T.filter(t=>!t.k.startsWith(q)&&t.k.includes(q));return a.concat(b).slice(0,6).map(t=>({n:t.n,lat:t.lat,lng:t.lng,sub:t.d}))}
 async function search(q){
- if(online&&q.trim().length>=3){try{const c=new AbortController();setTimeout(()=>c.abort(),3000);const r=await fetch('https://api-adresse.data.gouv.fr/search/?limit=6&autocomplete=1&q='+encodeURIComponent(q),{signal:c.signal});const j=await r.json();const f=j.features.map(f=>({n:f.properties.type==='municipality'?f.properties.city:f.properties.label,lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0],sub:f.properties.type==='municipality'?f.properties.postcode:f.properties.context.split(',')[0]}));if(f.length)return f}catch(e){}}
+ if(online&&q.trim().length>=3){try{const c=new AbortController();setTimeout(()=>c.abort(),3000);const r=await fetch('https://api-adresse.data.gouv.fr/search/?limit=6&autocomplete=1&q='+encodeURIComponent(q),{signal:c.signal});const j=await r.json();const f=j.features.map(f=>({n:f.properties.city,addr:f.properties.type==='municipality'?null:f.properties.label,lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0],sub:f.properties.type==='municipality'?f.properties.postcode:f.properties.context.split(',')[0]}));if(f.length)return f}catch(e){}}
  return local(q);
 }
 function ac(key){
  const inp=$(key),ul=$(key+'-s');let items=[],act=-1,t;
- const pick=it=>{S[key]={n:it.n,lat:it.lat,lng:it.lng};inp.value=it.n;ul.hidden=true;saved=true;calc()};
- const show=()=>{ul.innerHTML=items.map((it,i)=>`<li><button type="button" data-i="${i}" class="${i===act?'act':''}">${esc(it.n)} <small>${esc(it.sub||'')}</small></button></li>`).join('');ul.hidden=!items.length};
+ const pick=it=>{S[key]={n:it.n,addr:it.addr||null,lat:it.lat,lng:it.lng};inp.value=it.addr||it.n;ul.hidden=true;saved=true;calc()};
+ const show=()=>{ul.innerHTML=items.map((it,i)=>`<li><button type="button" data-i="${i}" class="${i===act?'act':''}">${esc(it.addr||it.n)} <small>${esc(it.sub||'')}</small></button></li>`).join('');ul.hidden=!items.length};
  inp.addEventListener('input',()=>{S[key]={n:inp.value.trim()};saved=true;route={km:null,min:null,src:''};update();clearTimeout(t);t=setTimeout(async()=>{const q=inp.value;const r=await search(q);if(q===inp.value){items=r;act=-1;show()}},200)});
  inp.addEventListener('keydown',e=>{if(ul.hidden)return;if(e.key==='ArrowDown'){act=Math.min(items.length-1,act+1);show();e.preventDefault()}else if(e.key==='ArrowUp'){act=Math.max(0,act-1);show();e.preventDefault()}else if(e.key==='Enter'){e.preventDefault();pick(items[Math.max(0,act)])}else if(e.key==='Escape')ul.hidden=true});
  inp.addEventListener('blur',()=>setTimeout(()=>ul.hidden=true,150));
@@ -380,7 +395,7 @@ function ac(key){
  return async q=>{const r=await search(q);if(r[0])pick(r[0]);else{items=[];show()}};
 }
 const pickFrom=ac('from'),pickTo=ac('to');
-$('from').value=S.from?.n||'';$('to').value=S.to?.n||'';
+$('from').value=S.from?.addr||S.from?.n||'';$('to').value=S.to?.n||'';
 
 /* ---------- geolocation ---------- */
 const say=t=>{$('msg').textContent=t};
@@ -390,7 +405,7 @@ $('geo').addEventListener('click',()=>{
   const me={lat:p.coords.latitude,lng:p.coords.longitude};let it=null;
   it=await nameOf(me);if(it.n==='Point sur la carte')it=null;
   if(!it){let best=null,bd=1e9;for(const t of T){const d=hav(me,t);if(d<bd){bd=d;best=t}}if(best&&bd<30)it={n:best.n,lat:best.lat,lng:best.lng}}
-  if(it){S.from=it;$('from').value=it.n;saved=true;pinMode='to';syncPin();calc();fit();say('Position trouvée : '+it.n+'.')}else say('Position trouvée, mais aucune commune proche dans la liste : tapez-la.');
+  if(it){S.from=it;$('from').value=it.addr||it.n;saved=true;pinMode='to';syncPin();calc();fit();say('Position trouvée : '+it.n+'.')}else say('Position trouvée, mais aucune commune proche dans la liste : tapez-la.');
  },()=>say('Localisation refusée ou bloquée dans cet aperçu : tapez votre commune.'),{timeout:8000,maximumAge:300000});
 });
 
@@ -417,7 +432,7 @@ $('mic').addEventListener('click',()=>{
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-k]');if(!b)return;
  const k=b.dataset.k;let v=b.dataset.v;
- if(k==='seats')v=+v;else if(k==='ret.on')v=v==='true';
+ if(k==='seats')v=+v;else if(k==='ret.on'||k==='detour')v=v==='true';
  setk(k,v);
  if(k.endsWith('.moment'))setk(k.replace('moment','slot'),M[v].s[0]);
  if(k==='day'&&v==='other'&&!S.date)setTimeout(()=>$('date').focus(),0);
@@ -425,10 +440,12 @@ document.addEventListener('click',e=>{
 });
 for(const k of ['go','ret'])$(k+'-time').addEventListener('input',e=>{if(e.target.value){S[k].time=e.target.value;saved=true;update()}});
 $('date').value=S.date;$('date').addEventListener('input',e=>{S.date=e.target.value;update()});
+$('rdv').value=S.rdv;$('rdv').addEventListener('input',e=>{S.rdv=e.target.value;update()});
+document.addEventListener('click',e=>{if(e.target.id==='asrdv'&&S.from?.addr){S.rdv=S.from.addr;$('rdv').value=S.rdv;update()}});
 $('note').value=S.note;$('note').addEventListener('input',e=>{S.note=e.target.value;update()});
 $('km').addEventListener('input',e=>{const v=+e.target.value;if(v>0){S.km=v;S.kmEdited=true;saved=true;update()}});
 $('recalc').addEventListener('click',()=>{S.kmEdited=false;update()});
-$('reset').addEventListener('click',()=>{const f=S.from;S=JSON.parse(JSON.stringify(DEF));S.from=f;S.to=null;S.go={mode:'flex',time:'08:00',moment:'matin',slot:'7h–9h'};S.ret.on=false;$('to').value='';$('note').value='';saved=true;calc();$('to').focus()});
+$('reset').addEventListener('click',()=>{const f=S.from;S=JSON.parse(JSON.stringify(DEF));S.from=f;S.to=null;S.go={mode:'flex',time:'08:00',moment:'matin',slot:'7h–9h'};S.ret.on=false;$('to').value='';$('note').value='';$('rdv').value='';saved=true;calc();$('to').focus()});
 $('frm').addEventListener('submit',e=>e.preventDefault());
 
 const copy=(txt,out)=>{const done=()=>{$(out).textContent='Copié. Collez-le dans le groupe.';setTimeout(()=>$(out).textContent='',4000)};
