@@ -99,7 +99,7 @@ footer a{color:#fff}
 </head>
 <body>
 <header class="band">
- <span id="ver">v0.23 · 13 déc. 23h20</span>
+ <span id="ver">v0.24 · 13 déc. 23h22</span>
  <div class="in">
   <div>
    <h1>Covoiturage de proximité</h1>
@@ -292,10 +292,9 @@ function build(){
  const d=dateOf();const k=curKm();const from=S.from?.n||'…',to=S.to?.n||'…';
  const L=[];
  L.push(`🚗 *Covoiturage – ${d?cap(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})):'date à préciser'}*`);
- const tags=S.ret.on?'aller-retour':'';
  // city in bold, the precise place (if chosen or typed) in brackets
  const place=p=>p?.n?`*${p.n}*`+(p.street&&(p.typed||p.shown)&&norm(p.street)!==norm(p.n)?` (${p.street})`:''):'…';
- L.push(`📍 ${place(S.from)} → ${place(S.to)}${tags?` (${tags})`:''}`);
+ L.push(`📍 ${place(S.from)} → ${place(S.to)}`);
  L.push(S.detour?'🔀 Petit détour possible : dites-moi où vous prendre':'➡️ Trajet direct');
  L.push('');
  L.push(`${clock(S.go)} Aller : ${leg(S.go)}`);
