@@ -57,6 +57,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 .pin b{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--g);color:#fff;border:3px solid #fff;box-shadow:0 2px 6px #0006;font:800 15px Figtree,sans-serif}
 .pin.to b{background:var(--acc);color:#14201b}
 .addret{justify-self:start;margin-top:12px}
+.tick{display:inline-flex;gap:8px;align-items:center;min-height:44px;color:var(--ink);cursor:pointer}.tick input{width:20px;height:20px;accent-color:var(--g2)}
 .km{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .km input{width:110px}
 .link{background:none;border:0;padding:0;font:inherit;color:var(--g2);text-decoration:underline;cursor:pointer}
@@ -92,7 +93,7 @@ footer a{color:#fff}
 </head>
 <body>
 <header class="band">
- <span id="ver">v0.16 · 13 déc. 22h40</span>
+ <span id="ver">v0.17 · 13 déc. 22h43</span>
  <div class="in">
   <div>
    <h1>Covoiturage de proximité</h1>
@@ -293,7 +294,7 @@ function build(){
  if(S.ret.on)L.push(`${clock(S.ret)} Retour : ${leg(S.ret)}`);
  L.push(`👥 Places : ${S.seats}`);
  if(k)L.push(`🪙 Participation : ${eur(price(k))} par passager et par trajet, en espèces (prévoir la monnaie)`);
- if(S.from?.typed&&S.from.street)L.push(`📌 Rendez-vous : ${S.from.street}, ${S.from.n}`);
+ if(S.from?.street&&(S.from.typed||S.from.shown))L.push(`📌 Rendez-vous : ${S.from.street}, ${S.from.n}`);
  if(S.note.trim())L.push(`📝 Précision : ${S.note.trim()}`);
  if(k)L.push(`_${Math.round(k)} km${route.src==='osrm'&&!S.kmEdited?' par la route':''}, tarif conseillé 10 cts/km_`);
  L.push('');
@@ -305,7 +306,7 @@ function update(){
  document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',String(get(b.dataset.k))===b.dataset.v));
  $('dother').hidden=S.day!=='other';
  const A=S.from?.addr&&!S.from.typed?S.from.addr:'';$('from-a').hidden=!A;
- if(A)$('from-a').textContent=`Position repérée : ${A}. Seule la commune apparaît dans le message ; pour donner un lieu de rendez-vous, tapez son adresse dans Départ.`;
+ if(A&&$('from-a').dataset.a!==A+S.from.shown){$('from-a').dataset.a=A+S.from.shown;$('from-a').innerHTML=`Position repérée : ${esc(A)}.<br><label class="tick"><input type="checkbox" id="useaddr"${S.from.shown?' checked':''}> Indiquer cette adresse dans le message</label>`}
  $('dethint').hidden=!S.detour;
  $('retbox').hidden=!S.ret.on;$('addret').hidden=S.ret.on;$('go-ic').textContent=clock(S.go);$('ret-ic').textContent=clock(S.ret);$('retlab').textContent=`Retour ${S.to?.n||'B'} → ${S.from?.n||'A'}, le même jour`;
  for(const k of ['go','ret']){
@@ -358,8 +359,27 @@ function drawPins(){
 }
 function drawLine(c,dashed){if(!map)return;if(line)line.remove();line=c?L.polyline(c,{color:getComputedStyle(document.body).getPropertyValue('--g2').trim()||'#114b3a',weight:5,opacity:.85,dashArray:dashed?'6 8':null}).addTo(map):null}
 function fit(){if(!map)return;const a=S.from,b=S.to;if(a?.lat&&b?.lat)map.fitBounds([[a.lat,a.lng],[b.lat,b.lng]],{padding:[40,40],maxZoom:14});else if(a?.lat||b?.lat){const p=a?.lat?a:b;map.setView([p.lat,p.lng],12)}}
+/* ---------- addresses: Géoplateforme (IGN, Base Adresse Nationale + lieux), then the old BAN API ---------- */
+const first=v=>Array.isArray(v)?v[0]:v;
+function feat(f){
+ const p=f.properties||{},c=f.geometry?.coordinates||[];
+ const city=first(p.city)||'';
+ if(p._type==='poi'){const nm=first(p.toponym)||first(p.name)||'';if(!nm)return null;
+  const muni=nm===city;return{n:city||nm,addr:muni?null:`${nm}, ${city}`,street:muni?null:nm,sub:first(p.postcode)||'',lat:c[1],lng:c[0]}}
+ if(p.type==='municipality')return{n:city||p.name,addr:null,street:null,sub:p.postcode,lat:c[1],lng:c[0]};
+ return{n:city,addr:p.label,street:p.name,sub:(p.context||'').split(',')[0],lat:c[1],lng:c[0]};
+}
+async function geo(path){
+ for(const base of ['https://data.geopf.fr/geocodage/','https://api-adresse.data.gouv.fr/']){
+  try{const c=new AbortController();const t=setTimeout(()=>c.abort(),3500);
+   const u=base+path+(base.includes('geopf')&&path.startsWith('search')?'&index=address,poi':'');
+   const r=await fetch(u,{signal:c.signal});clearTimeout(t);if(!r.ok)continue;const j=await r.json();if(j.features)return j.features}catch(e){}
+ }
+ return null;
+}
 async function nameOf(pt){
- try{const c=new AbortController();setTimeout(()=>c.abort(),3000);const r=await fetch(`https://api-adresse.data.gouv.fr/reverse/?lon=${pt.lng}&lat=${pt.lat}`,{signal:c.signal});const j=await r.json();const f=j.features[0];if(f)return{n:f.properties.city,addr:f.properties.type==='municipality'?null:f.properties.label,lat:pt.lat,lng:pt.lng}}catch(e){}
+ const fs=await geo(`reverse?lon=${pt.lng}&lat=${pt.lat}&limit=1`);const f=fs&&fs[0]&&feat(fs[0]);
+ if(f&&f.n)return{...f,lat:pt.lat,lng:pt.lng};
  let best=null,bd=1e9;for(const t of T){const d=hav(pt,t);if(d<bd){bd=d;best=t}}
  return{n:best&&bd<15?best.n:'Point sur la carte',lat:pt.lat,lng:pt.lng};
 }
@@ -383,7 +403,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)
 /* ---------- autocomplete ---------- */
 function local(q){q=norm(q);if(q.length<2)return[];const a=T.filter(t=>t.k.startsWith(q)),b=T.filter(t=>!t.k.startsWith(q)&&t.k.includes(q));return a.concat(b).slice(0,6).map(t=>({n:t.n,lat:t.lat,lng:t.lng,sub:t.d}))}
 async function search(q){
- if(online&&q.trim().length>=3){try{const c=new AbortController();setTimeout(()=>c.abort(),3000);const r=await fetch('https://api-adresse.data.gouv.fr/search/?limit=6&autocomplete=1&q='+encodeURIComponent(q),{signal:c.signal});const j=await r.json();const f=j.features.map(f=>({n:f.properties.city,addr:f.properties.type==='municipality'?null:f.properties.label,street:f.properties.type==='municipality'?null:f.properties.name,lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0],sub:f.properties.type==='municipality'?f.properties.postcode:f.properties.context.split(',')[0]}));if(f.length)return f}catch(e){}}
+ if(online&&q.trim().length>=3){
+  const near=S.from?.lat?`&lat=${S.from.lat}&lon=${S.from.lng}`:'';
+  const fs=await geo('search?limit=8&autocomplete=1&q='+encodeURIComponent(q)+near);
+  if(fs){const out=[],seen=new Set();for(const x of fs){const it=feat(x);if(!it||it.lat==null)continue;const k=it.addr||it.n;if(seen.has(k))continue;seen.add(k);out.push(it)}if(out.length)return out.slice(0,6)}
+ }
  return local(q);
 }
 function ac(key){
@@ -455,11 +479,12 @@ const fallback=(txt,done)=>{const ta=$('raw');ta.value=txt;ta.hidden=false;ta.se
 $('copy').addEventListener('click',()=>copy(build(),'ok'));
 $('copyr').addEventListener('click',()=>copy($('rules').textContent,'okr'));
 
+document.addEventListener('change',e=>{if(e.target.id==='useaddr'&&S.from){S.from.shown=e.target.checked;saved=true;update()}});
 /* ---------- start ---------- */
 const APP=/github\.io$/.test(location.hostname)?location.origin+location.pathname.replace(/index\.html$/,''):'';
 if(APP)$('applink').textContent=APP;
 initMap();syncPin();update();calc();
-(async()=>{try{const c=new AbortController();setTimeout(()=>c.abort(),3000);const r=await fetch('https://api-adresse.data.gouv.fr/search/?q=bordeaux&limit=1',{signal:c.signal});online=r.ok}catch(e){online=false}if(online)calc()})();
+(async()=>{online=!!(await geo('search?q=bordeaux&limit=1'));if(online)calc()})();
 }
 </script>
 </body>
