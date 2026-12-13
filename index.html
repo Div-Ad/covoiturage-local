@@ -262,14 +262,21 @@ const curKm=()=>{const v=S.kmEdited&&S.km?S.km:route.km;return v?Math.max(1,Math
 const minutes=()=>{const k=curKm();if(!k)return null;return route.min&&!S.kmEdited?route.min:k/55*60+4};
 const leg=(L)=>{if(L.mode==='exact'){const mn=minutes();return `départ ${fmt(L.time)}`+(mn?`, arrivée vers ${addMin(L.time,mn)}`:'')}return `départ ${slotTxt(L.slot)} (horaire souple)`};
 
+const clock=L=>{
+ let h=9,m=0;const DEFH={matin:9,midi:12,am:15,soir:19};
+ const x=L.mode==='exact'?(L.time||'').match(/^(\d+):(\d+)/):L.slot.match(/^(\d+)h(\d*)/);
+ if(x){h=+x[1];m=+(x[2]||0)}else h=DEFH[L.moment]||9;
+ if(m>=45){h++;m=0}else m=m>=15?30:0;
+ const n=(h%12)||12;return String.fromCodePoint((m?0x1F55B:0x1F54F)+n);
+};
 function build(){
  const d=dateOf();const k=curKm();const from=S.from?.n||'…',to=S.to?.n||'…';
  const L=[];
  L.push(`🚗 *Covoiturage – ${d?cap(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})):'date à préciser'}*`);
  L.push(`📍 *${from} → ${to}*${S.ret.on?' (aller-retour)':''}`);
  L.push('');
- L.push(`➡️ Aller : ${leg(S.go)}`);
- L.push(S.ret.on?`⬅️ Retour : ${leg(S.ret)}`:'⬅️ Aller simple');
+ L.push(`${clock(S.go)} Aller : ${leg(S.go)}`);
+ if(S.ret.on)L.push(`${clock(S.ret)} Retour : ${leg(S.ret)}`);
  L.push(`👥 Places : ${S.seats}`);
  if(k)L.push(`🪙 Participation : ${eur(price(k))} par passager et par trajet, en espèces (prévoir la monnaie)`);
  if(S.note.trim())L.push(`📝 Précision : ${S.note.trim()}`);
