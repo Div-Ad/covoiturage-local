@@ -6,7 +6,7 @@
 <title>Covoiturage de proximité</title>
 <meta name="claude:search" content="Petit outil pour publier un trajet de covoiturage local dans un groupe WhatsApp : départ, destination, date, heure précise ou créneau souple, retour, places, participation conseillée calculée à 10 centimes du kilomètre. Il prépare le message prêt à copier ou à envoyer, avec une grille tarifaire, les règles du groupe et une FAQ. Formulaire vert et blanc avec aperçu en bulle de discussion.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Noto+Color+Emoji&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1512);--alt:light-dark(#f1efe9,#111d18);--card:light-dark(#ffffff,#15221d);--ink:light-dark(#14201b,#e8efe9);--mute:light-dark(#56655e,#9fb2a8);--g:#114b3a;--g2:light-dark(#114b3a,#2f8f6c);--acc:#ffd23f;--line:light-dark(#d9d5cc,#2a3b33);--chat:light-dark(#e9e2d7,#0b141a);--bub:light-dark(#dcf8c6,#144d3e)}
@@ -63,7 +63,7 @@ aside{position:sticky;top:16px;display:grid;gap:16px}
 .price b{font-size:clamp(44px,6vw,60px);line-height:1;color:var(--acc);font-weight:800}
 .price span{opacity:.92}
 .phone{background:var(--chat);border-radius:18px;padding:16px;display:grid;gap:12px}
-.bub{background:var(--bub);color:var(--ink);border-radius:12px 12px 12px 3px;padding:10px 13px;white-space:pre-wrap;font-size:15px;line-height:1.5;box-shadow:0 1px 1px #0002;overflow-wrap:anywhere}
+.bub{font-family:Figtree,'Noto Color Emoji',system-ui,sans-serif;background:var(--bub);color:var(--ink);border-radius:12px 12px 12px 3px;padding:10px 13px;white-space:pre-wrap;font-size:15px;line-height:1.5;box-shadow:0 1px 1px #0002;overflow-wrap:anywhere}
 .acts{display:flex;flex-wrap:wrap;gap:10px}
 .btn{min-height:48px;padding:0 20px;border-radius:24px;border:0;font:inherit;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
 .p{background:var(--acc);color:#14201b}
@@ -136,10 +136,10 @@ footer a{color:#fff}
   <div class="f">
    <span class="lab">Aller</span>
    <div id="go"></div>
-   <button type="button" class="btn s addret" id="addret" data-k="ret.on" data-v="true">+ Ajouter un retour</button>
+   <button type="button" class="btn s addret" id="addret" data-k="ret.on" data-v="true">+ Je fais aussi le retour</button>
   </div>
   <div class="f" id="retbox">
-   <span class="lab">Retour, le même jour <button type="button" class="link" data-k="ret.on" data-v="false" style="font-weight:400;margin-left:8px">retirer</button></span>
+   <span class="lab"><span id="retlab">Retour, le même jour</span> <button type="button" class="link" data-k="ret.on" data-v="false" style="font-weight:400;margin-left:8px">retirer</button></span>
    <div class="box"><div id="ret"></div></div>
   </div>
   <div class="f">
@@ -269,7 +269,7 @@ function build(){
  L.push(`📍 *${from} → ${to}*${S.ret.on?' (aller-retour)':''}`);
  L.push('');
  L.push(`➡️ Aller : ${leg(S.go)}`);
- L.push(S.ret.on?`⬅️ Retour : ${leg(S.ret)}`:'⬅️ Pas de retour prévu');
+ L.push(S.ret.on?`⬅️ Retour : ${leg(S.ret)}`:'⬅️ Aller simple');
  L.push(`👥 Places : ${S.seats}`);
  if(k)L.push(`🪙 Participation : ${eur(price(k))} par passager et par trajet, en espèces (prévoir la monnaie)`);
  if(S.note.trim())L.push(`📝 Précision : ${S.note.trim()}`);
@@ -282,7 +282,7 @@ function build(){
 function update(){
  document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',String(get(b.dataset.k))===b.dataset.v));
  $('dother').hidden=S.day!=='other';
- $('retbox').hidden=!S.ret.on;$('addret').hidden=S.ret.on;
+ $('retbox').hidden=!S.ret.on;$('addret').hidden=S.ret.on;$('retlab').textContent=`Retour ${S.to?.n||'B'} → ${S.from?.n||'A'}, le même jour`;
  for(const k of ['go','ret']){
   const L=S[k];
   $(k+'-exact').hidden=L.mode!=='exact';$(k+'-flex').hidden=L.mode!=='flex';
