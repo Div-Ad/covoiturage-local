@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Covoiturage de proximité</title>
+<meta name="claude:search" content="Petit outil pour publier un trajet de covoiturage local dans un groupe WhatsApp : départ, destination, date, heure précise ou créneau souple, retour, places, participation conseillée calculée à 10 centimes du kilomètre. Il prépare le message prêt à copier ou à envoyer, avec une grille tarifaire, les règles du groupe et une FAQ. Formulaire vert et blanc avec aperçu en bulle de discussion.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1512);--alt:light-dark(#f1efe9,#111d18);--card:light-dark(#ffffff,#15221d);--ink:light-dark(#14201b,#e8efe9);--mute:light-dark(#56655e,#9fb2a8);--g:#114b3a;--g2:light-dark(#114b3a,#2f8f6c);--acc:#ffd23f;--line:light-dark(#d9d5cc,#2a3b33);--chat:light-dark(#e9e2d7,#0b141a);--bub:light-dark(#dcf8c6,#144d3e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+header{background:var(--g);color:#fff;padding-bottom:clamp(20px,3vw,36px)!important}
+header .in{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0;font-weight:800}
+header p{margin:8px 0 0;max-width:46ch;opacity:.9}
+nav{display:flex;flex-wrap:wrap;gap:6px 18px}
+nav a{color:#fff;font-weight:600;text-underline-offset:4px}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.1;margin:0 0 18px}
+main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+form{display:grid;gap:22px}
+.f>label,.lab{display:block;font-weight:800;margin-bottom:8px}
+.row{display:flex;gap:8px;position:relative}
+input[type=text],input[type=time],input[type=date],input[type=number]{font:inherit;font-size:16px;height:48px;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);width:100%}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.ib{flex:none;width:48px;height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:grid;place-items:center}
+.ib svg{width:22px;height:22px}
+.ib.on{background:#c0392b;border-color:#c0392b;color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.chip small{font-weight:400;color:var(--mute);margin-left:4px}
+.chip[aria-pressed=true]{background:var(--g2);border-color:var(--g2);color:#fff}
+.chip[aria-pressed=true] small{color:#d6eee3}
+.sm .chip{min-height:40px;padding:0 13px;font-size:15px}
+.sub{display:grid;gap:10px;margin-top:10px}
+.hint{font-size:14px;color:var(--mute);margin:6px 0 0}
+.eta{font-size:15px;color:var(--mute)}
+.exact{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.exact input{width:140px}
+.box{border-left:3px solid var(--g2);padding-left:14px}
+[hidden]{display:none!important}
+.sug{position:absolute;z-index:5;left:0;right:56px;top:52px;margin:0;padding:6px;list-style:none;background:var(--card);border:1.5px solid var(--line);border-radius:12px;box-shadow:0 12px 30px #0003}
+.sug button{display:block;width:100%;text-align:left;font:inherit;background:none;border:0;color:var(--ink);padding:10px;border-radius:8px;cursor:pointer;min-height:44px}
+.sug button:hover,.sug button.act{background:var(--alt)}
+.sug small{color:var(--mute)}
+#map{height:clamp(260px,42vh,400px);border-radius:14px;border:1.5px solid var(--line);margin-top:10px;z-index:0;background:var(--alt)}
+.pin b{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--g);color:#fff;border:3px solid #fff;box-shadow:0 2px 6px #0006;font:800 15px Figtree,sans-serif}
+.pin.to b{background:var(--acc);color:#14201b}
+.addret{justify-self:start;margin-top:12px}
+.km{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.km input{width:110px}
+.link{background:none;border:0;padding:0;font:inherit;color:var(--g2);text-decoration:underline;cursor:pointer}
+aside{position:sticky;top:16px;display:grid;gap:16px}
+@media(max-width:860px){aside{position:static}}
+.price{background:var(--g);color:#fff;border-radius:18px;padding:18px 20px;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline}
+.price b{font-size:clamp(44px,6vw,60px);line-height:1;color:var(--acc);font-weight:800}
+.price span{opacity:.92}
+.phone{background:var(--chat);border-radius:18px;padding:16px;display:grid;gap:12px}
+.bub{background:var(--bub);color:var(--ink);border-radius:12px 12px 12px 3px;padding:10px 13px;white-space:pre-wrap;font-size:15px;line-height:1.5;box-shadow:0 1px 1px #0002;overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.btn{min-height:48px;padding:0 20px;border-radius:24px;border:0;font:inherit;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.p{background:var(--acc);color:#14201b}
+.s{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+.ok{font-size:14px;color:var(--mute);align-self:center}
+.net{font-size:14px;color:var(--mute);margin:0}
+.alt{background:var(--alt)}
+.grid{display:grid;gap:8px;max-width:760px}
+.bar{display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:12px;align-items:center}
+.bar i{display:block;height:34px;background:var(--g2);border-radius:6px;color:#fff;font-style:normal;font-weight:800;padding:0 10px;line-height:34px;white-space:nowrap;min-width:4.2em}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.rules{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:18px 20px;white-space:pre-wrap;margin:0 0 14px;font:inherit;line-height:1.6}
+details{border-bottom:1.5px solid var(--line);padding:6px 0}
+summary{cursor:pointer;font-weight:800;font-size:18px;padding:10px 0;min-height:44px}
+details p{margin:0 0 12px;max-width:68ch}
+footer{background:var(--g);color:#fff;font-size:14px}
+footer a{color:#fff}
+.ex{font-size:14px;color:var(--mute);margin:-8px 0 0}
+@media(prefers-reduced-motion:no-preference){.ib.on{animation:pulse 1.2s infinite}@keyframes pulse{50%{opacity:.6}}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="in">
+  <div>
+   <h1>Covoiturage de proximité</h1>
+   <p>Préparez votre trajet en trente secondes, puis collez-le dans le groupe WhatsApp.</p>
+  </div>
+  <nav><a href="#tarifs">Tarifs</a><a href="#regles">Règles du groupe</a><a href="#faq">Questions</a></nav>
+ </div>
+</header>
+
+<div class="band">
+<main class="in">
+ <form id="frm" autocomplete="off">
+  <p class="ex" id="ex">Exemple prérempli : changez la destination pour commencer.</p>
+  <div class="f">
+   <label for="from">Départ</label>
+   <div class="row">
+    <input type="text" id="from" placeholder="Votre commune">
+    <button type="button" class="ib" id="geo" title="Utiliser ma position" aria-label="Utiliser ma position"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+    <ul class="sug" id="from-s" hidden></ul>
+   </div>
+  </div>
+  <div class="f">
+   <label for="to">Destination</label>
+   <div class="row">
+    <input type="text" id="to" placeholder="Où allez-vous ?">
+    <button type="button" class="ib" id="mic" title="Dicter la destination" aria-label="Dicter la destination" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <ul class="sug" id="to-s" hidden></ul>
+   </div>
+   <p class="hint" id="msg">Astuce : sur téléphone, le micro du clavier permet aussi de dicter.</p>
+  </div>
+  <div class="f" id="mapf">
+   <div class="chips sm" id="pin"><button type="button" class="chip" data-p="from">Placer le départ (A)</button><button type="button" class="chip" data-p="to">Placer la destination (B)</button></div>
+   <div id="map" role="application" aria-label="Carte du trajet"></div>
+   <p class="hint" id="maphint">Touchez la carte pour placer le point choisi. Les repères A et B se déplacent du doigt.</p>
+  </div>
+  <div class="f">
+   <span class="lab">Distance</span>
+   <div class="km"><input type="number" id="km" min="1" max="300" step="1" inputmode="numeric" aria-label="Distance en kilomètres"><span>km</span><button type="button" class="link" id="recalc" hidden>recalculer</button></div>
+   <p class="net" id="net"></p>
+  </div>
+  <div class="f">
+   <span class="lab">Quand ?</span>
+   <div class="chips" id="days"></div>
+   <div class="sub" id="dother"><input type="date" id="date" aria-label="Date du trajet"></div>
+  </div>
+  <div class="f">
+   <span class="lab">Aller</span>
+   <div id="go"></div>
+   <button type="button" class="btn s addret" id="addret" data-k="ret.on" data-v="true">+ Ajouter un retour</button>
+  </div>
+  <div class="f" id="retbox">
+   <span class="lab">Retour, le même jour <button type="button" class="link" data-k="ret.on" data-v="false" style="font-weight:400;margin-left:8px">retirer</button></span>
+   <div class="box"><div id="ret"></div></div>
+  </div>
+  <div class="f">
+   <span class="lab">Places disponibles</span>
+   <div class="chips">
+    <button type="button" class="chip" data-k="seats" data-v="1">1</button><button type="button" class="chip" data-k="seats" data-v="2">2</button><button type="button" class="chip" data-k="seats" data-v="3">3</button><button type="button" class="chip" data-k="seats" data-v="4">4</button>
+   </div>
+  </div>
+  <div class="f">
+   <label for="note">Précision <span style="font-weight:400;color:var(--mute)">(facultatif)</span></label>
+   <input type="text" id="note" maxlength="120" placeholder="Ex. rendez-vous parking de la mairie">
+  </div>
+ </form>
+
+ <aside>
+  <div class="price"><b id="pr">–</b><span id="prl">par passager et par trajet</span></div>
+  <div class="phone"><div class="bub" id="bub"></div></div>
+  <div class="acts">
+   <button type="button" class="btn p" id="copy">Copier le message</button>
+   <a class="btn s" id="wa" href="https://api.whatsapp.com/send">Ouvrir dans WhatsApp</a>
+   <button type="button" class="btn s" id="reset">Nouveau trajet</button>
+   <span class="ok" id="ok" aria-live="polite"></span>
+  </div>
+  <textarea id="raw" hidden></textarea>
+ </aside>
+</main>
+</div>
+
+<section class="band alt" id="tarifs">
+ <div class="in two">
+  <div>
+   <h2>10 centimes du kilomètre, arrondis aux 50 centimes au-dessus</h2>
+   <p>Par passager et par trajet, 1 € au minimum. Un aller-retour se paie deux fois. Paiement en espèces : prévoyez la monnaie. Le prix est le même pour tous les véhicules, électriques compris : on ne négocie pas, on n'offre pas.</p>
+  </div>
+  <div class="grid" id="grid"></div>
+ </div>
+</section>
+
+<section class="band" id="regles">
+ <div class="in two">
+  <div>
+   <h2>Les règles du groupe, prêtes à coller</h2>
+   <p>À mettre dans la description du groupe WhatsApp. Un groupe par bassin de vie (15 à 20 km autour d'un bourg) reste lisible ; au-delà, mieux vaut en créer un deuxième.</p>
+   <div class="acts"><button type="button" class="btn p" id="copyr">Copier les règles</button><span class="ok" id="okr" aria-live="polite"></span></div>
+  </div>
+  <pre class="rules" id="rules">Covoiturage de proximité — règles du groupe
+
+1. Seuls les conducteurs publient, un message par trajet.
+2. Passagers : contactez le conducteur en privé, jamais dans le groupe.
+3. Participation : 10 centimes par km et par passager, arrondie aux 50 centimes au-dessus, 1 € minimum, en espèces (prévoyez la monnaie). On ne négocie pas, on n'offre pas, même en voiture électrique.
+4. Le conducteur efface son message dès que le trajet a eu lieu (ou qu'il est complet).
+5. Ponctualité et bienveillance : prévenez au plus tôt en cas d'empêchement.
+6. Rien n'est vendu ici : c'est un partage de frais entre voisins.
+
+Publier un trajet en 30 secondes : <span id="applink">lien de l'appli</span></pre>
+ </div>
+</section>
+
+<section class="band alt" id="faq">
+ <div class="in">
+  <h2>Questions</h2>
+  <div style="max-width:820px">
+   <details open><summary>Pourquoi cette appli ?</summary><p>Écrire un trajet à la main dans WhatsApp (date, heures, retour, places, prix) est fastidieux. Ici, on choisit, l'appli calcule la distance et la participation, et prépare le message. Le groupe WhatsApp reste le lieu où tout se passe. L'esprit : de la micro-économie au service de la maxi-écologie.</p></details>
+   <details><summary>Vous vendez quelque chose ?</summary><p>Non. Pas de compte, pas de publicité, pas de commission, pas de données collectées. Votre dernier trajet est seulement gardé dans votre propre téléphone pour gagner du temps la fois suivante.</p></details>
+   <details><summary>Où sont les conditions générales ?</summary><p>Il n'y en a pas. C'est un partage de frais entre particuliers : le conducteur ne fait pas de bénéfice, chacun reste responsable de lui-même, comme lorsqu'on emmène un voisin.</p></details>
+   <details><summary>Comment paie-t-on ?</summary><p>En espèces, de la main à la main, à la fin du trajet. Pas de carte bancaire ni de virement : passagers, prévoyez la monnaie.</p></details>
+   <details><summary>Et si le kilométrage calculé est faux ?</summary><p>Il est calculé par la route sur la carte, mais reste indicatif et personne ne peut s'en plaindre. Le conducteur peut corriger les kilomètres avant de publier ; le passager paie ce qui est annoncé.</p></details>
+   <details><summary>Pourquoi ne pas négocier, ni offrir le trajet ?</summary><p>Un tarif unique et connu de tous évite les gênes, les marchandages et le sentiment de devoir quelque chose. Même en voiture électrique, la route, l'usure et le temps du conducteur ont un coût.</p></details>
+   <details><summary>Pourquoi seuls les conducteurs publient ?</summary><p>Pour que le fil reste une liste de trajets lisible d'un coup d'œil. Les passagers écrivent en privé au conducteur ; s'il n'y a pas de trajet qui convient, ils peuvent demander autour d'eux.</p></details>
+   <details><summary>Pourquoi effacer les messages ?</summary><p>Un trajet passé ou complet n'intéresse plus personne. En l'effaçant, le conducteur laisse la place aux trajets à venir.</p></details>
+   <details><summary>Jusqu'où peut-on aller ?</summary><p>Le cœur, ce sont les trajets de 15 à 20 km. Les trajets plus longs, jusqu'à 80 km environ (la grande ville, une gare, un hôpital), ont leur place aussi : le tarif reste le même au kilomètre.</p></details>
+  </div>
+ </div>
+</section>
+
+<footer class="band"><div class="in"><p style="margin:0 0 8px;font-size:16px;font-weight:600">Sur une idée de Sophie Gorioux, en collaboration avec David et Kate.</p>Carte © contributeurs OpenStreetMap. Itinéraires : OSRM. Adresses : Base Adresse Nationale. Sans connexion à ces services, la distance est estimée à vol d'oiseau + 30 %.</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const RAW="Abzac,45.0161,-0.1288,33;Agen,44.2020,0.6206,47;Agonac,45.2926,0.7497,24;Ahetze,43.4056,-1.5714,64;Ahun,46.0858,2.0449,23;Aiffres,46.2887,-0.4147,79;Aigre,45.8915,0.0082,16;Aiguillon,44.2992,0.3394,47;Aire-sur-l'Adour,43.7025,-0.2628,40;Airvault,46.8270,-0.1379,79;Aixe-sur-Vienne,45.7966,1.1358,87;Ajain,46.2071,1.9971,23;Allassac,45.2584,1.4755,19;Ambarès-et-Lagrave,44.9274,-0.4914,33;Ambazac,45.9573,1.3998,87;Ambès,45.0113,-0.5322,33;Amou,43.5929,-0.7471,40;Andernos-les-Bains,44.7457,-1.1036,33;Andilly,46.2533,-1.0274,17;Anglet,43.4892,-1.5192,64;Angoulins,46.1053,-1.1071,17;Angoulême,45.6500,0.1535,16;Angresse,43.6586,-1.3724,40;Annesse-et-Beaulieu,45.1642,0.5719,24;Antonne,45.2126,0.8298,24;Antran,46.8549,0.5414,86;Arbonne,43.4322,-1.5515,64;Arbus,43.3331,-0.5056,64;Arcachon,44.6613,-1.1725,33;Arcangues,43.4368,-1.5214,64;Archigny,46.6732,0.6522,86;Ardin,46.4742,-0.5577,79;Arette,43.0953,-0.7171,64;Argentat,45.0932,1.9378,19;Argenton-les-Vallées,46.9852,-0.4499,79;Arnac-Pompadour,45.4098,1.3699,19;Arnac-la-Poste,46.2661,1.3734,87;Ars-en-Ré,46.2080,-1.5159,17;Arsac,44.9973,-0.6889,33;Arthez-de-Béarn,43.4646,-0.6153,64;Artiguelouve,43.3175,-0.4756,64;Artigues-près-Bordeaux,44.8589,-0.4972,33;Artix,43.3967,-0.5726,64;Arudy,43.1064,-0.4333,64;Arvert,45.7406,-1.1279,17;Arveyres,44.8840,-0.2840,33;Arès,44.7658,-1.1342,33;Ascain,43.3460,-1.6212,64;Asnières-sur-Nouère,45.7107,0.0473,16;Assat,43.2492,-0.3002,64;Asson,43.1407,-0.2556,64;Astaffort,44.0634,0.6512,47;Atur,45.1409,0.7470,24;Aubie,45.0193,-0.4064,33;Aubusson,45.9549,2.1672,23;Audenge,44.6837,-1.0134,33;Aulnay,46.0209,-0.3468,17;Auzances,46.0286,2.5007,23;Availles-Limouzine,46.1211,0.6553,86;Avanton,46.6630,0.3033,86;Avensan,45.0363,-0.7575,33;Ayguemorte-les-Graves,44.7109,-0.4764,33;Ayron,46.6600,0.0750,86;Aytré,46.1342,-1.1183,17;Azay-le-Brûlé,46.4012,-0.2471,79;Baignes-Sainte-Radegonde,45.3845,-0.2362,16;Balzac,45.7089,0.1460,16;Barbaste,44.1693,0.2860,47;Barbezieux-Saint-Hilaire,45.4727,-0.1522,16;Bardos,43.4751,-1.2035,64;Barsac,44.6078,-0.3167,33;Bassens,44.9035,-0.5170,33;Bassillac,45.1909,0.8133,24;Bassussarry,43.4466,-1.5118,64;Bayonne,43.4932,-1.4730,64;Bazas,44.4316,-0.2134,33;Beaulieu-sur-Dordogne,44.9783,1.8383,19;Beaumont,46.7370,0.4297,86;Beaumont-du-Périgord,44.7699,0.7673,24;Beaupuy,44.5355,0.1490,47;Beautiran,44.7037,-0.4523,33;Beauvoir-sur-Niort,46.1820,-0.4740,79;Belin-Béliet,44.5000,-0.7833,33;Bellac,46.1221,1.0493,87;Belvès,44.7764,1.0072,24;Benquet,43.8297,-0.5017,40;Bergerac,44.8516,0.4817,24;Berson,45.1080,-0.5868,33;Bessines,46.3021,-0.5163,79;Bessines-sur-Gartempe,46.1089,1.3683,87;Beychac,44.8775,-0.4028,33;Beynat,45.1244,1.7232,19;Biard,46.5773,0.3055,86;Biarritz,43.4806,-1.5568,64;Bias,44.4160,0.6693,47;Bidache,43.4832,-1.1413,64;Bidart,43.4370,-1.5929,64;Biganos,44.6442,-0.9784,33;Bignoux,46.5997,0.4694,86;Billère,43.3026,-0.3973,64;Biscarrosse,44.3945,-1.1672,40;Bizanos,43.2875,-0.3516,64;Blanquefort,44.9106,-0.6376,33;Blaye,45.1276,-0.6623,33;Boeil-Bezing,43.2215,-0.2667,64;Boismé,46.7747,-0.4357,79;Boisseuil,45.7700,1.3312,87;Bon-Encontre,44.1860,0.6713,47;Bonnac-la-Côte,45.9415,1.2847,87;Bonnat,46.3278,1.9042,23;Bonnes,46.6045,0.5954,86;Bonneuil-Matours,46.6819,0.5697,86;Bordeaux,44.8412,-0.5805,33;Bordes,43.2357,-0.2823,64;Bords,45.8970,-0.7952,17;Bort-les-Orgues,45.3998,2.4958,19;Bosdarros,43.2100,-0.3617,64;Bosmie-l'Aiguille,45.7500,1.2000,87;Boucau,43.5277,-1.4656,64;Bouillé-Loretz,47.0791,-0.2718,79;Bouliac,44.8193,-0.5027,33;Bourcefranc-le-Chapus,45.8500,-1.1500,17;Bourg,45.0406,-0.5589,33;Bourganeuf,45.9537,1.7557,23;Bourgneuf,46.1668,-1.0244,17;Boussac,46.3484,2.2203,23;Boutiers-Saint-Trojan,45.7130,-0.2991,16;Boyard-Ville,45.9672,-1.2429,17;Boé,44.1602,0.6281,47;Branne,44.8305,-0.1866,33;Brantôme,45.3641,0.6493,24;Braud-et-Saint-Louis,45.2478,-0.6258,33;Brax,44.2028,0.5513,47;Bressuire,46.8416,-0.4904,79;Breuil-Magné,45.9839,-0.9588,17;Breuillet,45.6915,-1.0548,17;Brie,45.7381,0.2408,16;Brigueuil,45.9534,0.8603,16;Brioux-sur-Boutonne,46.1421,-0.2226,79;Briscous,43.4603,-1.3339,64;Brive-la-Gaillarde,45.1589,1.5333,19;Bruges,44.8829,-0.6122,33;Bugeat,45.5981,1.9273,19;Burie,45.7727,-0.4229,17;Buros,43.3526,-0.3096,64;Bussac-sur-Charente,45.7833,-0.6333,17;Bussière-Dunoise,46.2585,1.7623,23;Bussière-Galant,45.6269,1.0364,87;Bussière-Poitevine,46.2354,0.9048,87;Buxerolles,46.6167,0.4833,86;Buzet-sur-Baïse,44.2582,0.2989,47;Bègles,44.8076,-0.5514,33;Bégaar,43.8236,-0.8490,40;Bénesse-Maremne,43.6347,-1.3617,40;Bénéjacq,43.1919,-0.2134,64;Béruges,46.5671,0.2074,86;Cabanac-et-Villagrains,44.6000,-0.5500,33;Cabariot,45.9255,-0.8574,17;Cadaujac,44.7552,-0.5302,33;Cadillac,44.6364,-0.3185,33;Cambes,44.7319,-0.4629,33;Camblanes,44.7654,-0.4877,33;Cambo-les-Bains,43.3580,-1.4017,64;Cancon,44.5360,0.6251,47;Cantenac,45.0287,-0.6544,33;Canéjan,44.7630,-0.6544,33;Capbreton,43.6424,-1.4312,40;Captieux,44.2924,-0.2620,33;Carbon-Blanc,44.8950,-0.5018,33;Carcans,45.0785,-1.0448,33;Carignan-de-Bordeaux,44.8000,-0.4833,33;Cars,45.1298,-0.6205,33;Carsac-Aillac,44.8400,1.2754,24;Casseneuil,44.4428,0.6214,47;Castelculier,44.1757,0.6912,47;Casteljaloux,44.3147,0.0877,47;Castelmoron-sur-Lot,44.3972,0.4949,47;Castelnau-de-Médoc,45.0269,-0.7991,33;Castets,43.8826,-1.1474,40;Castets-en-Dorthe,44.5617,-0.1529,33;Castillon-la-Bataille,44.8531,-0.0451,33;Castillonnès,44.6525,0.5917,47;Castres-Gironde,44.6968,-0.4449,33;Cavignac,45.1006,-0.3897,33;Cazères-sur-l'Adour,43.7609,-0.3170,40;Celle-Lévescault,46.4236,0.1873,86;Celles-sur-Belle,46.2618,-0.2118,79;Cenon,44.8561,-0.5335,33;Cenon-sur-Vienne,46.7741,0.5366,86;Cercoux,45.1295,-0.2057,17;Cerizay,46.8215,-0.6649,79;Cestas,44.7447,-0.6819,33;Chabanais,45.8757,0.7198,16;Chaillevette,45.7309,-1.0584,17;Chalais,45.2734,0.0388,16;Chamberet,45.5834,1.7198,19;Chambon-sur-Voueize,46.1900,2.4249,23;Chamboulive,45.4322,1.7044,19;Chameyrat,45.2341,1.6981,19;Champagne-Mouton,45.9916,0.4109,16;Champcevinel,45.2158,0.7256,24;Champdeniers-Saint-Denis,46.4833,-0.4000,79;Champniers,45.7145,0.2044,16;Chancelade,45.2055,0.6655,24;Chaniers,45.7182,-0.5577,17;Chaptelat,45.9101,1.2585,87;Charron,46.2951,-1.1066,17;Charroux,46.1444,0.4033,86;Chasseneuil-du-Poitou,46.6513,0.3723,86;Chasseneuil-sur-Bonnieure,45.8167,0.4500,16;Chassors,45.6972,-0.2101,16;Chaunay,46.2073,0.1641,86;Chauray,46.3607,-0.3775,79;Chauvigny,46.5698,0.6435,86;Chazelles,45.6475,0.3672,16;Chef-Boutonne,46.1092,-0.0701,79;Chermignac,45.6853,-0.6746,17;Cherves-Richemont,45.7435,-0.3510,16;Cherveux,46.4156,-0.3574,79;Chevanceaux,45.3044,-0.2331,17;Chiché,46.7971,-0.3597,79;Châlus,45.6549,0.9803,87;Châteaubernard,45.6727,-0.3148,16;Châteauneuf-la-Forêt,45.7130,1.6051,87;Châteauneuf-sur-Charente,45.5985,-0.0540,16;Châteauponsac,46.1342,1.2750,87;Châtelaillon-Plage,46.0729,-1.0884,17;Châtellerault,46.8171,0.5452,86;Châtillon-sur-Thouet,46.6626,-0.2386,79;Chérac,45.7046,-0.4386,17;Chéraute,43.2313,-0.8683,64;Ciboure,43.3849,-1.6682,64;Ciré-d'Aunis,46.0551,-0.9309,17;Cissé,46.6460,0.2283,86;Civray,46.1480,0.2951,86;Clairac,44.3602,0.3783,47;Clérac,45.1816,-0.2274,17;Coarraze,43.1700,-0.2300,64;Cognac,45.6958,-0.3287,16;Cognac-la-Forêt,45.8333,1.0099,87;Colayrac-Saint-Cirq,44.2200,0.5528,47;Colombiers,46.7723,0.4251,86;Combrand,46.8645,-0.6892,79;Compreignac,45.9921,1.2746,87;Condat-sur-Vienne,45.7934,1.2319,87;Confolens,46.0131,0.6720,16;Corme-Royal,45.7454,-0.8135,17;Cornil,45.2106,1.6917,19;Corrèze,45.3724,1.8751,19;Cosnac,45.1342,1.5854,19;Couhé,46.2998,0.1820,86;Coulombiers,46.4862,0.1873,86;Coulon,46.3240,-0.5849,79;Coulonges-sur-l'Autize,46.4834,-0.5988,79;Coulounieix-Chamiers,45.1577,0.6880,24;Courlay,46.7794,-0.5676,79;Cours-de-Pile,44.8413,0.5455,24;Coursac,45.1292,0.6384,24;Courçon,46.2436,-0.8130,17;Coussac-Bonneval,45.5112,1.3238,87;Coutras,45.0407,-0.1289,33;Couzeix,45.8764,1.2384,87;Cozes,45.5837,-0.8324,17;Creysse,44.8551,0.5655,24;Créon,44.7746,-0.3482,33;Cublac,45.1449,1.3061,19;Cubzac-les-Ponts,44.9712,-0.4536,33;Cussac,45.7068,0.8497,87;Cussac-Fort-Médoc,45.1167,-0.7333,33;Cénac (24),44.7998,1.2043,24;Cénac (33),44.7798,-0.4605,33;Cérons,44.6312,-0.3370,33;Cézac,45.0902,-0.4196,33;Damazan,44.2905,0.2750,47;Dangé-Saint-Romain,46.9333,0.6000,86;Dax,43.7103,-1.0537,40;Denguin,43.3626,-0.5083,64;Dignac,45.5559,0.2794,16;Dirac,45.6043,0.2475,16;Dissay,46.7007,0.4317,86;Dolus-d'Oléron,45.9167,-1.2667,17;Domme,44.8022,1.2146,24;Dompierre-sur-Mer,46.1883,-1.0635,17;Donzenac,45.2273,1.5240,19;Dun-le-Palestel,46.3061,1.6655,23;Duras,44.6764,0.1816,47;Esnandes,46.2499,-1.1159,17;Espelette,43.3405,-1.4480,64;Estillac,44.1572,0.5642,47;Excideuil,45.3370,1.0494,24;Exideuil-sur-Vienne,45.8862,0.6738,16;Exireuil,46.4330,-0.1920,79;Eymet,44.6673,0.3991,24;Eymoutiers,45.7388,1.7422,87;Eysines,44.8844,-0.6514,33;Eyvigues-et-Eybènes,44.9333,1.3500,24;Fargues-Saint-Hilaire,44.8238,-0.4450,33;Felletin,45.8841,2.1734,23;Feytiat,45.8100,1.3311,87;Floirac,44.8306,-0.5268,33;Fléac,45.6651,0.0935,16;Fontaine-le-Comte,46.5314,0.2623,86;Fontcouverte,45.7720,-0.5914,17;Fors,46.2362,-0.4097,79;Foulayronnes,44.2403,0.6452,47;Fouras,45.9884,-1.0934,17;Fourques-sur-Garonne,44.4486,0.1584,47;Fronsac,44.9240,-0.2723,33;Frontenay-Rohan-Rohan,46.2528,-0.5383,79;Fumel,44.4990,0.9673,47;Gabarret,43.9858,0.0107,40;Gaillan-en-Médoc,45.3251,-0.9551,33;Galgon,44.9914,-0.2723,33;Gan,43.2285,-0.3871,64;Garat,45.6264,0.2626,16;Gardonne,44.8363,0.3326,24;Garlin,43.5608,-0.2718,64;Gauriaguet,45.0426,-0.3966,33;Gelos,43.2832,-0.3712,64;Gensac-la-Pallue,45.6505,-0.2529,16;Ger,43.2530,-0.0520,64;Gironde-sur-Dropt,44.5833,-0.0833,33;Gond-Pontouvre,45.6833,0.1667,16;Gontaud-de-Nogaret,44.4500,0.3000,47;Gouzon,46.1919,2.2389,23;Gradignan,44.7736,-0.6139,33;Grenade-sur-l'Adour,43.7771,-0.4297,40;Grignols,44.3879,-0.0438,33;Gujan-Mestras,44.6360,-1.0681,33;Guéret,46.1718,1.8717,23;Guéthary,43.4242,-1.6090,64;Guîtres,45.0414,-0.1864,33;Gémozac,45.5695,-0.6746,17;Génissac,44.8587,-0.2574,33;Habas,43.5717,-0.9297,40;Hagetmau,43.6589,-0.5917,40;Hasparren,43.3839,-1.3052,64;Hautefort,45.2591,1.1484,24;Hendaye,43.3581,-1.7744,64;Heugas,43.6420,-1.0800,40;Hiersac,45.6685,0.0042,16;Hinx,43.7018,-0.9268,40;Hourtin,45.1862,-1.0579,33;Idron,43.2893,-0.3120,64;Igon,43.1599,-0.2322,64;Illats,44.5975,-0.3731,33;Isle,45.8046,1.2262,87;Iteuil,46.4885,0.3112,86;Itxassou,43.3296,-1.4055,64;Izon,44.9205,-0.3621,33;Jarnac,45.6816,-0.1733,16;Jaunay-Clan,46.6850,0.3718,86;Jonzac,45.4464,-0.4349,17;Juillac,45.3181,1.3226,19;Jumilhac-le-Grand,45.4945,1.0640,24;Jurançon,43.2883,-0.3869,64;La Chapelle-Saint-Laurent,46.7461,-0.4767,79;La Coquille,45.5422,0.9763,24;La Couarde-sur-Mer,46.1942,-1.4262,17;La Couronne,45.6113,0.0995,16;La Courtine,45.7010,2.2634,23;La Crèche,46.3667,-0.3000,79;La Flotte,46.1865,-1.3267,17;La Force,44.8687,0.3753,24;La Forêt-sur-Sèvre,46.7698,-0.6494,79;La Jarne,46.1278,-1.0720,17;La Jarrie,46.1289,-1.0095,17;La Lande-de-Fronsac,44.9797,-0.3815,33;La Mothe-Saint-Héray,46.3609,-0.1132,79;La Peyratte,46.6745,-0.1489,79;La Roche-Chalais,45.1516,0.0080,24;La Roche-Posay,46.7865,0.8122,86;La Rochefoucauld,45.7410,0.3859,16;La Rochelle,46.1631,-1.1522,17;La Réole,44.5824,-0.0386,33;La Sauve,44.7695,-0.3122,33;La Souterraine,46.2379,1.4860,23;La Teste-de-Buch,44.6328,-1.1451,33;La Tremblade,45.7699,-1.1423,17;La Villedieu-du-Clain,46.4554,0.3696,86;Labatut,43.5507,-0.9845,40;Labenne,43.5930,-1.4269,40;Labouheyre,44.2130,-0.9206,40;Lacanau,44.9791,-1.0796,33;Ladignac-le-Long,45.5827,1.1136,87;Lagor,43.3923,-0.6525,64;Lagorce,45.0699,-0.1389,33;Lagord,46.1891,-1.1539,17;Laguenne,45.2422,1.7813,19;Lahonce,43.4825,-1.3911,64;Lalinde,44.8368,0.7378,24;Lamarque,45.0962,-0.7177,33;Lamonzie,44.8472,0.3910,24;Lamothe-Montravel,44.8516,0.0255,24;Landiras,44.5670,-0.4154,33;Langoiran,44.7075,-0.4014,33;Langon,44.5528,-0.2499,33;Lanouaille,45.3917,1.1385,24;Lanton,44.7071,-1.0397,33;Laplume,44.1129,0.5298,47;Larche,45.1205,1.4157,19;Laroque-Timbaut,44.2836,0.7618,47;Larressore,43.3702,-1.4392,64;Laruns,42.9883,-0.4266,64;Laruscade,45.1081,-0.3411,33;Lasseube,43.2215,-0.4792,64;Lathus-Saint-Rémy,46.3344,0.9581,86;Latillé,46.6195,0.0749,86;Latresne,44.7852,-0.4966,33;Lavardac,44.1795,0.2983,47;Lavoux,46.5964,0.5297,86;Layrac,44.1335,0.6603,47;Le Barp,44.6078,-0.7732,33;Le Bois-Plage-en-Ré,46.1862,-1.3924,17;Le Bouscat,44.8649,-0.5986,33;Le Bugue,44.9185,0.9271,24;Le Buisson-de-Cadouin,44.8500,0.9167,24;Le Dorat,46.2145,1.0816,87;Le Fleix,44.8750,0.2512,24;Le Grand-Bourg,46.1602,1.6449,23;Le Gua,45.7263,-0.9440,17;Le Haillan,44.8716,-0.6769,33;Le Lardin-Saint-Lazare,45.1333,1.2167,24;Le Mas-d'Agenais,44.4111,0.2174,47;Le Palais-sur-Vienne,45.8639,1.3231,87;Le Passage,44.2014,0.6035,47;Le Pian-Médoc,44.9552,-0.6702,33;Le Pin,46.8628,-0.6551,79;Le Pizou,45.0251,0.0622,24;Le Porge,44.8731,-1.0925,33;Le Taillan-Médoc,44.9043,-0.6700,33;Le Tallud,46.6307,-0.2976,79;Le Teich,44.6339,-1.0244,33;Le Thou,46.0842,-0.9173,17;Le Verdon-sur-Mer,45.5463,-1.0616,33;Le Vigen,45.7518,1.2886,87;Ledeuix,43.2165,-0.6205,64;Lembras,44.8847,0.5236,24;Lencloître,46.8143,0.3280,86;Les Artigues-de-Lussac,44.9718,-0.1396,33;Les Gonds,45.7154,-0.6171,17;Les Mathes,45.7175,-1.1484,17;Les Ormes,46.9721,0.6061,86;Les Peintures,45.0690,-0.0975,33;Les Églisottes-et-Chalaures,45.0981,-0.0389,33;Lescar,43.3336,-0.4346,64;Lesparre-Médoc,45.3071,-0.9379,33;Lestelle-Bétharram,43.1303,-0.2095,64;Lezay,46.2649,-0.0091,79;Libourne,44.9145,-0.2419,33;Ligugé,46.5198,0.3266,86;Limoges,45.8336,1.2476,87;Linards,45.7015,1.5312,87;Linars,45.6578,0.0867,16;Linxe,43.9209,-1.2471,40;Listrac-Médoc,45.0742,-0.7917,33;Lit-et-Mixe,44.0324,-1.2569,40;Lons,43.3150,-0.4111,64;Lormont,44.8765,-0.5192,33;Loubert,45.9142,0.5862,16;Loudun,47.0079,0.0830,86;Loupiac,44.6244,-0.2983,33;Louvie-Juzon,43.0865,-0.4193,64;Louzy,47.0117,-0.1869,79;Lubersac,45.4447,1.4046,19;Lucq-de-Béarn,43.2874,-0.6589,64;Ludon-Médoc,44.9822,-0.6039,33;Lugon-et-l'Île-du-Carnay,44.9556,-0.3361,33;Lusignan,46.4353,0.1220,86;Lussac,44.9502,-0.0961,33;Lussac-les-Châteaux,46.4033,0.7233,86;Léognan,44.7290,-0.6005,33;Léon,43.8775,-1.3031,40;Macau,45.0064,-0.6195,33;Magescq,43.7795,-1.2174,40;Magnac-Laval,46.2152,1.1664,87;Magnac-sur-Touvre,45.6656,0.2374,16;Magné,46.3153,-0.5468,79;Malemort-sur-Corrèze,45.1707,1.5639,19;Mansac,45.1684,1.3834,19;Mansle,45.8760,0.1784,16;Marans,46.3088,-0.9923,17;Marcamps,45.0404,-0.4928,33;Marcheprime,44.6924,-0.8548,33;Marcillac,45.2687,-0.5238,33;Marennes,45.8227,-1.1051,17;Mareuil,45.4507,0.4521,24;Margaux,45.0414,-0.6765,33;Marigny-Brizay,46.7466,0.3766,86;Marmande,44.5036,0.1655,47;Marsilly,46.2307,-1.1382,17;Martignas-sur-Jalle,44.8451,-0.7830,33;Martillac,44.7110,-0.5375,33;Matha,45.8678,-0.3201,17;Mauléon-Licharre,43.2242,-0.8872,64;Mauzé-Thouarsais,46.9761,-0.2785,79;Mauzé-sur-le-Mignon,46.1957,-0.6682,79;Mazères-Lezons,43.2773,-0.3525,64;Meilhan,43.8644,-0.7059,40;Meilhan-sur-Garonne,44.5215,0.0333,47;Melle,46.2240,-0.1435,79;Mensignac,45.2251,0.5605,24;Meschers-sur-Gironde,45.5593,-0.9567,17;Meursac,45.6498,-0.8095,17;Meymac,45.5358,2.1470,19;Meyssac,45.0555,1.6741,19;Mignaloux-Beauvoir,46.5431,0.4145,86;Migné,46.6276,0.3148,86;Mimbaste,43.6489,-0.9738,40;Mimizan,44.2013,-1.2287,40;Mios,44.6056,-0.9372,33;Mirambeau,45.3733,-0.5708,17;Miramont-de-Guyenne,44.6018,0.3608,47;Mirebeau,46.7854,0.1818,86;Mirepeix,43.1895,-0.2507,64;Monbazillac,44.7939,0.4915,24;Moncontour,46.8817,-0.0176,86;Moncoutant,46.7241,-0.5886,79;Monein,43.3205,-0.5797,64;Monflanquin,44.5313,0.7672,47;Monsempron,44.4914,0.9410,47;Monségur,44.6506,0.0806,33;Mont,43.4348,-0.6520,64;Mont-de-Marsan,43.8902,-0.4971,40;Montagne,44.9304,-0.1295,33;Montamisé,46.6215,0.4248,86;Montardon,43.3756,-0.3409,64;Montaut,43.1299,-0.2006,64;Montayral,44.4800,0.9838,47;Montbron,45.6673,0.5000,16;Montcaret,44.8586,0.0638,24;Montendre,45.2856,-0.4083,17;Montfort-en-Chalosse,43.7109,-0.8395,40;Montguyon,45.2167,-0.1872,17;Montignac,45.0660,1.1608,24;Montlieu-la-Garde,45.2500,-0.2500,17;Montmoreau-Saint-Cybard,45.4000,0.1333,16;Montmorillon,46.4265,0.8696,86;Montpon-Ménestérol,45.0096,0.1592,24;Montrem,45.1344,0.5903,24;Montussan,44.8821,-0.4281,33;Morcenx,44.0346,-0.9159,40;Morlaàs,43.3445,-0.2627,64;Mornac,45.6802,0.2720,16;Mortagne-sur-Gironde,45.4808,-0.7894,17;Mougon,46.2953,-0.2871,79;Mouguerre,43.4687,-1.4165,64;Mouleydier,44.8554,0.5951,24;Mouliets-et-Villemartin,44.8333,-0.0167,33;Moulis-en-Médoc,45.0592,-0.7703,33;Mourenx,43.3703,-0.6299,64;Mouthiers-sur-Boëme,45.5602,0.1238,16;Mugron,43.7498,-0.7524,40;Muron,46.0352,-0.8289,17;Mussidan,45.0350,0.3649,24;Médis,45.6430,-0.9652,17;Mées,43.7039,-1.1099,40;Ménesplet,45.0168,0.1073,24;Mérignac,44.8425,-0.6451,33;Mézin,44.0570,0.2586,47;Naintré,46.7629,0.4830,86;Nanteuil,46.4123,-0.1745,79;Nanteuil-en-Vallée,46.0007,0.3217,16;Nantiat,46.0095,1.1732,87;Narrosse,43.7032,-1.0083,40;Navailles-Angos,43.4142,-0.3417,64;Navarrenx,43.3217,-0.7597,64;Naves,45.3139,1.7671,19;Nay,43.1799,-0.2623,64;Nercillac,45.7154,-0.2462,16;Nersac,45.6256,0.0510,16;Neuvic (19),45.3813,2.2712,19;Neuvic (24),45.1007,0.4688,24;Neuvic-Entier,45.7227,1.6120,87;Neuville-de-Poitou,46.6850,0.2447,86;Nexon,45.6799,1.1849,87;Nieul,45.9267,1.1749,87;Nieul-lès-Saintes,45.7604,-0.7321,17;Nieul-sur-Mer,46.2038,-1.1678,17;Niort,46.3231,-0.4588,79;Noaillan,44.4795,-0.3665,33;Nontron,45.5296,0.6617,24;Notre-Dame-de-Sanilhac,45.1209,0.7166,24;Nouaillé-Maupertuis,46.5078,0.4139,86;Nousty,43.2668,-0.2110,64;Nueil-les-Aubiers,46.9333,-0.5833,79;Nérac,44.1360,0.3384,47;Objat,45.2630,1.4083,19;Oeyreluy,43.6716,-1.0804,40;Ogeu-les-Bains,43.1472,-0.5046,64;Oloron-Sainte-Marie,43.1944,-0.6107,64;Ondres,43.5615,-1.4491,40;Onesse-Laharie,44.0624,-1.0699,40;Oradour-sur-Glane,45.9333,1.0308,87;Oradour-sur-Vayres,45.7319,0.8668,87;Orthez,43.4883,-0.7727,64;Ousse,43.2832,-0.2671,64;Paillet,44.6856,-0.3649,33;Pamproux,46.3964,-0.0543,79;Panazol,45.8387,1.3099,87;Parempuyre,44.9507,-0.6060,33;Parentis-en-Born,44.3516,-1.0721,40;Parthenay,46.6483,-0.2467,79;Pau,43.3112,-0.3558,64;Pauillac,45.2002,-0.7488,33;Payzac,45.4009,1.2174,24;Pellegrue,44.7433,0.0749,33;Pessac,44.8056,-0.6324,33;Peujard,45.0368,-0.4398,33;Peyrat-de-Bellac,46.1418,1.0369,87;Peyrat-le-Château,45.8138,1.7726,87;Peyrehorade,43.5450,-1.1007,40;Peyrilhac,45.9507,1.1340,87;Pierre-Buffière,45.6945,1.3590,87;Pissos,44.3089,-0.7786,40;Piégut-Pluviers,45.6229,0.6895,24;Pleumartin,46.7375,0.7659,86;Podensac,44.6509,-0.3557,33;Poey-de-Lescar,43.3507,-0.4696,64;Poitiers,46.5826,0.3435,86;Pomarez,43.6298,-0.8299,40;Pompaire,46.6082,-0.2335,79;Pompignac,44.8511,-0.4371,33;Pons,45.5802,-0.5481,17;Pont-du-Casse,44.2295,0.6768,47;Pont-l'Abbé-d'Arnoult,45.8284,-0.8749,17;Pontacq,43.1856,-0.1146,64;Pontenx-les-Forges,44.2413,-1.1210,40;Pontonx-sur-l'Adour,43.7878,-0.9251,40;Port-Sainte-Foy-et-Ponchapt,44.8443,0.2096,24;Port-Sainte-Marie,44.2509,0.3928,47;Port-des-Barques,45.9476,-1.0779,17;Portets,44.6972,-0.4246,33;Pouillon,43.6049,-0.9962,40;Prahecq,46.2591,-0.3456,79;Preignac,44.5849,-0.2952,33;Prigonrieux,44.8547,0.4027,24;Préchac,44.3997,-0.3535,33;Pugnac,45.0820,-0.4963,33;Puilboreau,46.1856,-1.1180,17;Pujols,44.3942,0.6881,47;Puymoyen,45.6150,0.1799,16;Puyoô,43.5259,-0.9120,64;Pérignac,45.6241,-0.4651,17;Périgny,46.1545,-1.0969,17;Périgueux,45.1869,0.7144,24;Quinsac,44.7554,-0.4884,33;Rauzan,44.7781,-0.1251,33;Razac-sur-l'Isle,45.1638,0.5998,24;Razès,46.0334,1.3441,87;Reignac,45.2341,-0.5075,33;Ribérac,45.2478,0.3383,24;Rilhac-Rancon,45.8981,1.3179,87;Rion-des-Landes,43.9345,-0.9239,40;Rions,44.6638,-0.3522,33;Rivedoux-Plage,46.1585,-1.2709,17;Rivière,43.6796,-1.1516,40;Rivières,45.7531,0.3610,16;Rochechouart,45.8234,0.8206,87;Rochefort,45.9430,-0.9677,17;Roches-Prémarie-Andillé,46.4845,0.3698,86;Roquefort (47),44.1741,0.5587,47;Roquefort (40),44.0342,-0.3220,40;Rouffignac-Saint-Cernin-de-Reilhac,45.0500,0.9667,24;Rouillac,45.7755,-0.0639,16;Rouillé,46.4204,0.0403,86;Roullet-Saint-Estèphe,45.5833,0.0500,16;Roumazières-Loubert,45.8869,0.5813,16;Royan,45.6281,-1.0315,17;Ruelle-sur-Touvre,45.6798,0.2293,16;Ruffec,46.0288,0.1984,16;Sablonceaux,45.7195,-0.8877,17;Sablons,45.0257,-0.1937,33;Sabres,44.1490,-0.7412,40;Sadirac,44.7818,-0.4100,33;Saint-Agnant,45.8724,-0.9612,17;Saint-Agnant-de-Versillat,46.2785,1.5102,23;Saint-Aigulin,45.1574,-0.0086,17;Saint-Amand-sur-Sèvre,46.8693,-0.7957,79;Saint-Amant-de-Boixe,45.7978,0.1344,16;Saint-André-de-Seignanx,43.5580,-1.3518,40;Saint-Antoine-de-Breuilh,44.8444,0.1543,24;Saint-Astier,45.1453,0.5274,24;Saint-Aubin-de-Médoc,44.9118,-0.7246,33;Saint-Aubin-le-Cloud,46.6521,-0.3538,79;Saint-Aulaye,45.2029,0.1351,24;Saint-Benoît,46.5502,0.3418,86;Saint-Brice,45.6883,-0.2770,16;Saint-Brice-sur-Vienne,45.8798,0.9535,87;Saint-Caprais-de-Bordeaux,44.7506,-0.4364,33;Saint-Christoly-de-Blaye,45.1306,-0.5081,33;Saint-Ciers-d'Abzac,45.0314,-0.2783,33;Saint-Ciers-sur-Gironde,45.2910,-0.6108,33;Saint-Claud,45.8954,0.4649,16;Saint-Clément,45.3415,1.6851,19;Saint-Cyprien,44.8692,1.0416,24;Saint-Denis-d'Oléron,46.0342,-1.3783,17;Saint-Denis-de-Pile,44.9915,-0.2061,33;Saint-Estèphe,45.2648,-0.7718,33;Saint-Gelais,46.3829,-0.3899,79;Saint-Gence,45.9217,1.1379,87;Saint-Genis-de-Saintonge,45.4822,-0.5683,17;Saint-Georges-de-Didonne,45.6054,-0.9997,17;Saint-Georges-des-Coteaux,45.7635,-0.7113,17;Saint-Georges-du-Bois,46.1420,-0.7346,17;Saint-Georges-lès-Baillargeaux,46.6709,0.3984,86;Saint-Geours-de-Maremne,43.6875,-1.2295,40;Saint-Germain-de-Lusignan,45.4499,-0.4606,17;Saint-Germain-de-Marencennes,46.0778,-0.7891,17;Saint-Germain-du-Puch,44.8558,-0.3233,33;Saint-Germain-les-Belles,45.6151,1.4953,87;Saint-Gervais,45.0184,-0.4632,33;Saint-Gervais-les-Trois-Clochers,46.9006,0.4076,86;Saint-Hilaire,44.5333,0.7167,47;Saint-Hilaire-de-Villefranche,45.8505,-0.5297,17;Saint-Hilaire-la-Palud,46.2639,-0.7131,79;Saint-Hippolyte,45.9186,-0.8929,17;Saint-Jean-Pied-de-Port,43.1647,-1.2373,64;Saint-Jean-d'Angély,45.9441,-0.5213,17;Saint-Jean-d'Illac,44.8098,-0.7839,33;Saint-Jean-de-Liversay,46.2691,-0.8755,17;Saint-Jean-de-Luz,43.3887,-1.6627,64;Saint-Jean-de-Sauves,46.8406,0.0922,86;Saint-Jean-de-Thouars,46.9639,-0.2116,79;Saint-Jouvent,45.9575,1.2047,87;Saint-Julien-en-Born,44.0629,-1.2258,40;Saint-Junien,45.8875,0.9016,87;Saint-Just-Luzac,45.8000,-1.0333,17;Saint-Just-le-Martel,45.8625,1.3866,87;Saint-Laurent-de-la-Prée,45.9818,-1.0411,17;Saint-Laurent-sur-Gorre,45.7696,0.9579,87;Saint-Loubès,44.9172,-0.4286,33;Saint-Louis-de-Montferrand,44.9526,-0.5346,33;Saint-Léger-de-Montbrun,47.0000,-0.1333,79;Saint-Léon-sur-l'Isle,45.1146,0.5043,24;Saint-Léonard-de-Noblat,45.8371,1.4903,87;Saint-Macaire,44.5665,-0.2237,33;Saint-Maixant,44.5791,-0.2610,33;Saint-Mariens,45.1170,-0.4029,33;Saint-Martin-Lacaussade,45.1469,-0.6429,33;Saint-Martin-de-Hinx,43.5817,-1.2709,40;Saint-Martin-de-Ré,46.2031,-1.3675,17;Saint-Martin-de-Seignanx,43.5431,-1.3872,40;Saint-Mathieu,45.7062,0.7587,87;Saint-Maurice-la-Clouère,46.3795,0.4118,86;Saint-Maurice-la-Souterraine,46.2141,1.4300,23;Saint-Maxire,46.3995,-0.4785,79;Saint-Mexant,45.2851,1.6580,19;Saint-Michel,45.6421,0.1059,16;Saint-Morillon,44.6498,-0.5029,33;Saint-Médard-d'Eyrans,44.7167,-0.5167,33;Saint-Médard-de-Guizières,45.0156,-0.0592,33;Saint-Médard-de-Mussidan,45.0438,0.3465,24;Saint-Médard-en-Jalles,44.8955,-0.7178,33;Saint-Même-les-Carrières,45.6445,-0.1421,16;Saint-Palais,43.3283,-1.0340,64;Saint-Palais-sur-Mer,45.6425,-1.0881,17;Saint-Pantaléon-de-Larche,45.1412,1.4465,19;Saint-Pardoux,46.5714,-0.3060,79;Saint-Pardoux-Isaac,44.6117,0.3728,47;Saint-Pardoux-la-Rivière,45.4944,0.7459,24;Saint-Paul,45.7505,1.4320,87;Saint-Paul-lès-Dax,43.7257,-1.0528,40;Saint-Perdon,43.8656,-0.5907,40;Saint-Pierre-d'Aurillac,44.5718,-0.1919,33;Saint-Pierre-d'Irube,43.4739,-1.4526,64;Saint-Pierre-d'Oléron,45.9437,-1.3059,17;Saint-Pierre-des-Échaubrognes,46.9892,-0.7444,79;Saint-Pierre-du-Mont,43.8845,-0.5219,40;Saint-Porchaire,45.8210,-0.7841,17;Saint-Priest-Taurion,45.8866,1.3999,87;Saint-Priest-sous-Aixe,45.8173,1.0999,87;Saint-Privat,45.1383,2.0990,19;Saint-Projet,45.7379,0.3608,16;Saint-Pée-sur-Nivelle,43.3565,-1.5506,64;Saint-Quentin-de-Baron,44.8181,-0.2871,33;Saint-Rogatien,46.1506,-1.0709,17;Saint-Romain-de-Benet,45.6916,-0.8471,17;Saint-Saturnin,45.6606,0.0442,16;Saint-Sauvant,46.3611,0.0562,86;Saint-Sauveur (86),46.8083,0.6234,86;Saint-Sauveur (33),45.2022,-0.8350,33;Saint-Sauveur-d'Aunis,46.2157,-0.8875,17;Saint-Savin (33),45.1387,-0.4485,33;Saint-Savin (86),46.5660,0.8638,86;Saint-Savinien,45.8782,-0.6802,17;Saint-Selve,44.6709,-0.4808,33;Saint-Seurin-sur-l'Isle,45.0141,-0.0020,33;Saint-Sever,43.7573,-0.5718,40;Saint-Sulpice,44.9127,-0.3958,33;Saint-Sulpice-de-Cognac,45.7602,-0.3822,16;Saint-Sulpice-de-Faleyrens,44.8745,-0.1905,33;Saint-Sulpice-de-Royan,45.6716,-1.0122,17;Saint-Sulpice-le-Guérétois,46.2003,1.8287,23;Saint-Sulpice-les-Feuilles,46.3183,1.3675,87;Saint-Sylvestre-sur-Lot,44.3987,0.8047,47;Saint-Symphorien (79),46.2644,-0.4922,79;Saint-Symphorien (33),44.4283,-0.4902,33;Saint-Trojan-les-Bains,45.8415,-1.2081,17;Saint-Varent,46.8895,-0.2324,79;Saint-Vaury,46.2042,1.7557,23;Saint-Viance,45.2176,1.4526,19;Saint-Victurnien,45.8777,1.0130,87;Saint-Vincent-de-Paul (33),44.9542,-0.4689,33;Saint-Vincent-de-Paul (40),43.7443,-1.0066,40;Saint-Vincent-de-Tyrosse,43.6607,-1.3043,40;Saint-Vite,44.4733,0.9400,47;Saint-Vivien-de-Médoc,45.4306,-1.0358,33;Saint-Xandre,46.2043,-1.1039,17;Saint-Yrieix-la-Perche,45.5145,1.2033,87;Saint-Yrieix-sur-Charente,45.6752,0.1271,16;Saint-Yzan-de-Soudiac,45.1405,-0.4109,33;Saint-Émilion,44.8926,-0.1561,33;Saint-Étienne-de-Baïgorry,43.1755,-1.3468,64;Sainte-Bazeille,44.5305,0.0939,47;Sainte-Colombe-en-Bruilhois,44.1781,0.5153,47;Sainte-Eulalie,44.9081,-0.4732,33;Sainte-Feyre,46.1390,1.9152,23;Sainte-Fortunade,45.2069,1.7712,19;Sainte-Foy-la-Grande,44.8407,0.2172,33;Sainte-Féréole,45.2293,1.5825,19;Sainte-Hélène,44.9654,-0.8842,33;Sainte-Livrade-sur-Lot,44.3982,0.5893,47;Sainte-Marie-de-Gosse,43.5500,-0.2333,40;Sainte-Marie-de-Ré,46.1502,-1.3108,17;Sainte-Radegonde,46.9833,-0.2500,79;Sainte-Soulle,46.1885,-1.0159,17;Sainte-Terre,44.8284,-0.1129,33;Sainte-Verge,47.0076,-0.2109,79;Saintes,45.7474,-0.6349,17;Saivres,46.4326,-0.2368,79;Salies-de-Béarn,43.4742,-0.9245,64;Salignac,45.0161,-0.3796,33;Salignac-Eyvigues,44.9746,1.3243,24;Sallebœuf,44.8333,-0.4000,33;Salles,44.5517,-0.8700,33;Salles-sur-Mer,46.1049,-1.0552,17;Samadet,43.6391,-0.4866,40;Sanguinet,44.4836,-1.0755,40;Sarbazan,44.0188,-0.3118,40;Sare,43.3127,-1.5802,64;Sarlat-la-Canéda,44.8890,1.2166,24;Saubion,43.6710,-1.3484,40;Saubrigues,43.6107,-1.3141,40;Saucats,44.6527,-0.5966,33;Saugnac-et-Cambran,43.6710,-0.9950,40;Saujon,45.6724,-0.9265,17;Saulgé,46.3776,0.8761,86;Sauvagnon,43.4015,-0.3880,64;Sauveterre-de-Béarn,43.3993,-0.9401,64;Sauveterre-de-Guyenne,44.6929,-0.0863,33;Sauviat-sur-Vige,45.9065,1.6072,87;Sauzé-Vaussais,46.1338,0.1069,79;Savigny-Lévescault,46.5358,0.4770,86;Savigné,46.1591,0.3209,86;Scorbé-Clairvaux,46.8130,0.4134,86;Secondigny,46.6097,-0.4168,79;Segonzac,45.6181,-0.2199,16;Seignosse,43.6894,-1.3733,40;Seilhac,45.3671,1.7135,19;Semussac,45.6003,-0.9130,17;Serres-Castet,43.3865,-0.3550,64;Sireuil,45.6157,0.0094,16;Smarves,46.5113,0.3501,86;Solignac,45.7552,1.2749,87;Soorts,43.6646,-1.3963,40;Sorges,45.3074,0.8735,24;Soubise,45.9240,-1.0090,17;Soulac-sur-Mer,45.5107,-1.1252,33;Soumoulou,43.2668,-0.1903,64;Souprosse,43.7887,-0.7095,40;Souraïde,43.3421,-1.4750,64;Sourzac,45.0495,0.3955,24;Soussans,45.0563,-0.6995,33;Soustons,43.7516,-1.3298,40;Soyaux,45.6405,0.1975,16;Surgères,46.1081,-0.7514,17;Sèvres-Anxaumont,46.5693,0.4655,86;Séreilhac,45.7693,1.0817,87;Tabanac,44.7205,-0.4057,33;Talence,44.8085,-0.5891,33;Taponnat,45.7791,0.4089,16;Targon,44.7351,-0.2637,33;Tarnos,43.5417,-1.4628,40;Tartas,43.8325,-0.8089,40;Tauriac,45.0491,-0.5005,33;Tercis-les-Bains,43.6713,-1.1105,40;Tercé,46.5168,0.5636,86;Terrasson-Lavilledieu,45.1301,1.3014,24;Thairé,46.0735,-1.0029,17;Thenon,45.1374,1.0709,24;Thiviers,45.4176,0.9214,24;Thorigné,46.2915,-0.2512,79;Thouars,46.9815,-0.2117,79;Thuré,46.8317,0.4594,86;Thénac,45.6676,-0.6540,17;Thénezay,46.7195,-0.0276,79;Tocane-Saint-Apre,45.2535,0.4937,24;Tonnay-Boutonne,45.9679,-0.7071,17;Tonnay-Charente,45.9440,-0.8919,17;Tonneins,44.3948,0.3101,47;Tosse,43.6890,-1.3329,40;Toulenne,44.5586,-0.2626,33;Touvre,45.6611,0.2591,16;Treignac,45.5370,1.7952,19;Tresses,44.8488,-0.4638,33;Trizay,45.8822,-0.8970,17;Trélissac,45.1962,0.7826,24;Tulle,45.2658,1.7723,19;Urcuit,43.4855,-1.3369,64;Urrugne,43.3624,-1.7002,64;Urt,43.4938,-1.2906,64;Ussac,45.1939,1.5134,19;Ussel,45.5480,2.3092,19;Usson-du-Poitou,46.2780,0.5277,86;Ustaritz,43.3999,-1.4570,64;Uzein,43.3995,-0.4332,64;Uzerche,45.4246,1.5634,19;Varetz,45.1939,1.4506,19;Vars,45.7621,0.1240,16;Vasles,46.5757,-0.0252,79;Vaux-sur-Mer,45.6446,-1.0604,17;Vayres,44.8969,-0.3187,33;Vendays-Montalivet,45.3559,-1.0606,33;Vendeuvre-du-Poitou,46.7358,0.3094,86;Vergt,45.0268,0.7178,24;Verneuil-sur-Vienne,45.8487,1.1269,87;Vertheuil,45.2505,-0.8345,33;Veyrac,45.8969,1.1057,87;Vianne,44.1972,0.3206,47;Vicq-sur-Breuilh,45.6463,1.3815,87;Vielle-Saint-Girons,43.9500,-1.3000,40;Viennay,46.6905,-0.2441,79;Vieux-Boucau-les-Bains,43.7864,-1.4041,40;Vigeois,45.3793,1.5173,19;Villefagnan,46.0134,0.0792,16;Villefranque,43.4374,-1.4529,64;Villegouge,44.9671,-0.3076,33;Villenave-d'Ornon,44.7794,-0.5671,33;Villeneuve-de-Marsan,43.8929,-0.3069,40;Villeneuve-sur-Lot,44.4085,0.7042,47;Villeréal,44.6375,0.7431,47;Villiers-en-Plaine,46.4089,-0.5373,79;Virazeil,44.5070,0.2199,47;Vivonne,46.4299,0.2641,86;Vouillé (86),46.6410,0.1682,86;Vouillé (79),46.3149,-0.3677,79;Vouneuil-sous-Biard,46.5729,0.2702,86;Vouneuil-sur-Vienne,46.7176,0.5403,86;Voutezac,45.2921,1.4372,19;Vélines,44.8586,0.1075,24;Vérines,46.1939,-0.9668,17;Vœuil-et-Giget,45.5833,0.1500,16;Ychoux,44.3277,-0.9580,40;Ygos-Saint-Saturnin,43.9765,-0.7378,40;Yves,46.0191,-1.0481,17;Yvrac,44.8806,-0.4618,33;Échillais,45.8989,-0.9527,17;Échiré,46.3897,-0.4158,79;Écoyeux,45.8222,-0.5060,17;Égletons,45.4064,2.0452,19;Étagnac,45.8950,0.7787,16;Étaules,45.7321,-1.0988,17;Étauliers,45.2238,-0.5736,33;Évaux-les-Bains,46.1748,2.4855,23";
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[-'’]/g,' ').replace(/\s+/g,' ').trim();
+const T=RAW.split(';').map(s=>{const a=s.split(',');return{n:a[0],lat:+a[1],lng:+a[2],d:a[3],k:norm(a[0])}});
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const M={matin:{l:'Matin',s:['7h–9h','9h–10h','10h–12h','Toute la matinée']},midi:{l:'Midi',s:['11h30–12h30','12h–13h','12h–14h']},am:{l:'Après-midi',s:['14h–16h','16h–18h',"Tout l'après-midi"]},soir:{l:'Soir',s:['17h–18h','18h–20h','20h–22h','Toute la soirée']}};
+const DEF={from:{n:'Créon',lat:44.7746,lng:-0.3482},to:{n:'Bordeaux',lat:44.8412,lng:-0.5805},day:'1',date:'',go:{mode:'exact',time:'08:00',moment:'matin',slot:'7h–9h'},ret:{on:false,mode:'flex',time:'17:30',moment:'soir',slot:'17h–18h'},seats:2,note:'',km:null,kmEdited:false};
+const KEY='covoit-v2';
+let S=null,saved=false;
+try{S=JSON.parse(localStorage.getItem(KEY));saved=!!S}catch(e){}
+if(!S||!S.go)S=JSON.parse(JSON.stringify(DEF));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let route={km:null,min:null,src:''},online=false;
+
+/* ---------- builders ---------- */
+const picker=k=>`<div class="chips"><button type="button" class="chip" data-k="${k}.mode" data-v="exact">Heure précise</button><button type="button" class="chip" data-k="${k}.mode" data-v="flex">Flexible</button></div>
+<div class="sub"><div class="exact" id="${k}-exact"><input type="time" id="${k}-time" step="300" aria-label="Heure de départ"><span class="eta" id="${k}-eta"></span></div>
+<div id="${k}-flex" class="sub"><div class="chips">${Object.entries(M).map(([v,m])=>`<button type="button" class="chip" data-k="${k}.moment" data-v="${v}">${m.l}</button>`).join('')}</div><div class="chips sm" id="${k}-slots"></div></div></div>`;
+$('go').innerHTML=picker('go');$('ret').innerHTML=picker('ret');
+
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const plus=n=>{const d=today();d.setDate(d.getDate()+n);return d};
+const short=d=>d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric'});
+$('days').innerHTML=[['0',"Aujourd'hui",short(plus(0))],['1','Demain',short(plus(1))],['2','Après-demain',short(plus(2))],['other','Autre date','']].map(([v,l,s])=>`<button type="button" class="chip" data-k="day" data-v="${v}">${l}${s?`<small>${s}</small>`:''}</button>`).join('');
+
+const price=km=>Math.max(1,Math.ceil(km*0.1/0.5-1e-9)*0.5);
+const eur=p=>(Number.isInteger(p)?p:p.toFixed(2).replace('.',','))+' €';
+$('grid').innerHTML=[5,10,15,20,25,30,40,50,60,80].map(k=>{const p=price(k);return `<div class="bar"><span>${k} km</span><i style="width:${p/8*100}%">${eur(p)}</i></div>`}).join('');
+
+/* ---------- helpers ---------- */
+const get=k=>k.split('.').reduce((o,p)=>o[p],S);
+const setk=(k,v)=>{const p=k.split('.');const last=p.pop();const o=p.reduce((o,x)=>o[x],S);o[last]=v};
+const fmt=t=>{if(!t)return'';const[h,m]=t.split(':');return (+h)+'h'+m};
+const addMin=(t,min)=>{const[h,m]=t.split(':').map(Number);const x=(h*60+m+Math.round(min))%1440;return (Math.floor(x/60))+'h'+String(x%60).padStart(2,'0')};
+const hav=(a,b)=>{const r=Math.PI/180,dl=(b.lat-a.lat)*r,dg=(b.lng-a.lng)*r;const x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dg/2)**2;return 12742*Math.asin(Math.sqrt(x))};
+const dateOf=()=>{if(S.day==='other'){if(!S.date)return null;const[y,m,d]=S.date.split('-').map(Number);return new Date(y,m-1,d)}return plus(+S.day)};
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const slotTxt=s=>{const m=s.match(/^(\S+)–(\S+)$/);return m?`entre ${m[1]} et ${m[2]}`:s.toLowerCase().replace('toute la','dans la').replace("tout l'","dans l'")};
+const curKm=()=>{const v=S.kmEdited&&S.km?S.km:route.km;return v?Math.max(1,Math.round(v)):v};
+const minutes=()=>{const k=curKm();if(!k)return null;return route.min&&!S.kmEdited?route.min:k/55*60+4};
+const leg=(L)=>{if(L.mode==='exact'){const mn=minutes();return `départ ${fmt(L.time)}`+(mn?`, arrivée vers ${addMin(L.time,mn)}`:'')}return `départ ${slotTxt(L.slot)} (horaire souple)`};
+
+function build(){
+ const d=dateOf();const k=curKm();const from=S.from?.n||'…',to=S.to?.n||'…';
+ const L=[];
+ L.push(`🚗 *Covoiturage – ${d?cap(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})):'date à préciser'}*`);
+ L.push(`📍 *${from} → ${to}*${S.ret.on?' (aller-retour)':''}`);
+ L.push('');
+ L.push(`🕗 Aller : ${leg(S.go)}`);
+ if(S.ret.on)L.push(`🕔 Retour : ${leg(S.ret)}`);
+ L.push(`👥 Places : ${S.seats}`);
+ if(k)L.push(`💶 Participation : ${eur(price(k))} par passager et par trajet, en espèces (prévoir la monnaie)`);
+ if(S.note.trim())L.push(`📝 Précision : ${S.note.trim()}`);
+ if(k)L.push(`_${Math.round(k)} km${route.src==='osrm'&&!S.kmEdited?' par la route':''}, tarif conseillé 10 cts/km_`);
+ L.push('');
+ L.push('💬 Intéressé·e ? Écrivez-moi en privé.');
+ return L.join('\n');
+}
+
+function update(){
+ document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',String(get(b.dataset.k))===b.dataset.v));
+ $('dother').hidden=S.day!=='other';
+ $('retbox').hidden=!S.ret.on;$('addret').hidden=S.ret.on;
+ for(const k of ['go','ret']){
+  const L=S[k];
+  $(k+'-exact').hidden=L.mode!=='exact';$(k+'-flex').hidden=L.mode!=='flex';
+  if($(k+'-time')!==document.activeElement)$(k+'-time').value=L.time;
+  const box=$(k+'-slots');
+  if(box.dataset.m!==L.moment){box.dataset.m=L.moment;box.innerHTML=M[L.moment].s.map(s=>`<button type="button" class="chip" data-k="${k}.slot" data-v="${esc(s)}">${esc(s)}</button>`).join('');box.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',L.slot===b.dataset.v))}
+  const mn=minutes();$(k+'-eta').textContent=mn&&L.mode==='exact'?`arrivée vers ${addMin(L.time,mn)} · ${Math.round(mn)} min de route`:'';
+ }
+ const k=curKm();
+ if($('km')!==document.activeElement)$('km').value=k?Math.round(k):'';
+ $('recalc').hidden=!S.kmEdited||!route.km;
+ $('net').textContent=S.kmEdited?'Distance saisie à la main.':route.src==='osrm'?'Distance par la route (OpenStreetMap).':route.km?'Estimation : vol d\'oiseau + 30 %. Corrigez si besoin.':'Choisissez départ et destination dans la liste, ou saisissez les km.';
+ $('pr').textContent=k?eur(price(k)):'–';
+ $('prl').textContent=k?`par passager et par trajet · ${Math.round(k)} km`:'par passager et par trajet';
+ const msg=build();
+ $('raw').value=msg;
+ $('bub').innerHTML=esc(msg).replace(/\*(.+?)\*/g,'<b>$1</b>').replace(/(^|\n)_(.+?)_/g,'$1<i>$2</i>');
+ $('wa').href='https://api.whatsapp.com/send?text='+encodeURIComponent(msg.normalize('NFC'));
+ $('ex').hidden=saved;
+ save();
+}
+
+/* ---------- routing ---------- */
+let rq=0;
+async function calc(){
+ const id=++rq;S.kmEdited=false;
+ const a=S.from,b=S.to;
+ drawPins();
+ if(!a?.lat||!b?.lat){route={km:null,min:null,src:''};drawLine(null);update();return}
+ route={km:hav(a,b)*1.3,min:null,src:'est'};drawLine([[a.lat,a.lng],[b.lat,b.lng]],true);fit();update();
+ try{
+  const c=new AbortController();setTimeout(()=>c.abort(),6000);
+  const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=geojson`,{signal:c.signal});
+  const j=await r.json();const rt=j.routes?.[0];
+  if(id===rq&&rt){route={km:rt.distance/1000,min:rt.duration/60,src:'osrm'};drawLine(rt.geometry.coordinates.map(([x,y])=>[y,x]));update()}
+ }catch(e){}
+}
+
+/* ---------- map ---------- */
+let map=null,line=null,pinMode='to';const mk={};
+const icon=k=>window.L&&L.divIcon({className:'pin '+k,html:`<b>${k==='from'?'A':'B'}</b>`,iconSize:[32,32],iconAnchor:[16,16]});
+function syncPin(){document.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===pinMode))}
+function drawPins(){
+ if(!map)return;
+ for(const k of ['from','to']){const p=S[k];
+  if(p?.lat){if(mk[k])mk[k].setLatLng([p.lat,p.lng]);else mk[k]=L.marker([p.lat,p.lng],{icon:icon(k),draggable:true,keyboard:false}).addTo(map).on('dragend',e=>{const q=e.target.getLatLng();placeAt(k,{lat:q.lat,lng:q.lng})})}
+  else if(mk[k]){mk[k].remove();delete mk[k]}}
+}
+function drawLine(c,dashed){if(!map)return;if(line)line.remove();line=c?L.polyline(c,{color:getComputedStyle(document.body).getPropertyValue('--g2').trim()||'#114b3a',weight:5,opacity:.85,dashArray:dashed?'6 8':null}).addTo(map):null}
+function fit(){if(!map)return;const a=S.from,b=S.to;if(a?.lat&&b?.lat)map.fitBounds([[a.lat,a.lng],[b.lat,b.lng]],{padding:[40,40],maxZoom:14});else if(a?.lat||b?.lat){const p=a?.lat?a:b;map.setView([p.lat,p.lng],12)}}
+async function nameOf(pt){
+ try{const c=new AbortController();setTimeout(()=>c.abort(),3000);const r=await fetch(`https://api-adresse.data.gouv.fr/reverse/?lon=${pt.lng}&lat=${pt.lat}`,{signal:c.signal});const j=await r.json();const f=j.features[0];if(f)return{n:f.properties.city,lat:pt.lat,lng:pt.lng}}catch(e){}
+ let best=null,bd=1e9;for(const t of T){const d=hav(pt,t);if(d<bd){bd=d;best=t}}
+ return{n:best&&bd<15?best.n:'Point sur la carte',lat:pt.lat,lng:pt.lng};
+}
+async function placeAt(k,pt){
+ S[k]={n:'…',...pt};$(k).value='…';
+ const it=await nameOf(pt);S[k]=it;$(k).value=it.n;saved=true;
+ if(k==='from'&&!S.to?.lat)pinMode='to';
+ syncPin();calc();
+}
+function initMap(){
+ if(!window.L){$('mapf').hidden=true;return}
+ try{
+  map=L.map('map',{scrollWheelZoom:false}).setView([44.80,-0.40],10);
+  const tl=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(map);
+  let ok=0,bad=0;tl.on('tileload',()=>ok++);tl.on('tileerror',()=>{if(++bad>3&&!ok&&!$('map').hidden){$('map').hidden=true;$('pin').hidden=true;$('maphint').textContent="La carte s'affiche dans la version en ligne de l'appli ; elle est bloquée dans cet aperçu."}});
+  map.on('click',e=>placeAt(pinMode,{lat:e.latlng.lat,lng:e.latlng.lng}));
+ }catch(e){$('mapf').hidden=true;map=null}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){pinMode=b.dataset.p;syncPin()}});
+
+/* ---------- autocomplete ---------- */
+function local(q){q=norm(q);if(q.length<2)return[];const a=T.filter(t=>t.k.startsWith(q)),b=T.filter(t=>!t.k.startsWith(q)&&t.k.includes(q));return a.concat(b).slice(0,6).map(t=>({n:t.n,lat:t.lat,lng:t.lng,sub:t.d}))}
+async function search(q){
+ if(online&&q.trim().length>=3){try{const c=new AbortController();setTimeout(()=>c.abort(),3000);const r=await fetch('https://api-adresse.data.gouv.fr/search/?limit=6&autocomplete=1&q='+encodeURIComponent(q),{signal:c.signal});const j=await r.json();const f=j.features.map(f=>({n:f.properties.type==='municipality'?f.properties.city:f.properties.label,lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0],sub:f.properties.type==='municipality'?f.properties.postcode:f.properties.context.split(',')[0]}));if(f.length)return f}catch(e){}}
+ return local(q);
+}
+function ac(key){
+ const inp=$(key),ul=$(key+'-s');let items=[],act=-1,t;
+ const pick=it=>{S[key]={n:it.n,lat:it.lat,lng:it.lng};inp.value=it.n;ul.hidden=true;saved=true;calc()};
+ const show=()=>{ul.innerHTML=items.map((it,i)=>`<li><button type="button" data-i="${i}" class="${i===act?'act':''}">${esc(it.n)} <small>${esc(it.sub||'')}</small></button></li>`).join('');ul.hidden=!items.length};
+ inp.addEventListener('input',()=>{S[key]={n:inp.value.trim()};saved=true;route={km:null,min:null,src:''};update();clearTimeout(t);t=setTimeout(async()=>{const q=inp.value;const r=await search(q);if(q===inp.value){items=r;act=-1;show()}},200)});
+ inp.addEventListener('keydown',e=>{if(ul.hidden)return;if(e.key==='ArrowDown'){act=Math.min(items.length-1,act+1);show();e.preventDefault()}else if(e.key==='ArrowUp'){act=Math.max(0,act-1);show();e.preventDefault()}else if(e.key==='Enter'){e.preventDefault();pick(items[Math.max(0,act)])}else if(e.key==='Escape')ul.hidden=true});
+ inp.addEventListener('blur',()=>setTimeout(()=>ul.hidden=true,150));
+ ul.addEventListener('mousedown',e=>e.preventDefault());
+ ul.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)pick(items[+b.dataset.i])});
+ return async q=>{const r=await search(q);if(r[0])pick(r[0]);else{items=[];show()}};
+}
+const pickFrom=ac('from'),pickTo=ac('to');
+$('from').value=S.from?.n||'';$('to').value=S.to?.n||'';
+
+/* ---------- geolocation ---------- */
+const say=t=>{$('msg').textContent=t};
+$('geo').addEventListener('click',()=>{
+ if(!navigator.geolocation){say('La localisation n\'est pas disponible ici : tapez votre commune.');return}
+ navigator.geolocation.getCurrentPosition(async p=>{
+  const me={lat:p.coords.latitude,lng:p.coords.longitude};let it=null;
+  it=await nameOf(me);if(it.n==='Point sur la carte')it=null;
+  if(!it){let best=null,bd=1e9;for(const t of T){const d=hav(me,t);if(d<bd){bd=d;best=t}}if(best&&bd<30)it={n:best.n,lat:best.lat,lng:best.lng}}
+  if(it){S.from=it;$('from').value=it.n;saved=true;pinMode='to';syncPin();calc();fit();say('Position trouvée : '+it.n+'.')}else say('Position trouvée, mais aucune commune proche dans la liste : tapez-la.');
+ },()=>say('Localisation refusée ou bloquée dans cet aperçu : tapez votre commune.'),{timeout:8000,maximumAge:300000});
+});
+
+/* ---------- dictation ---------- */
+let dict=null,listening=false,rec=null;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const clean=t=>t.replace(/^(je vais|je pars|direction|destination)\s*(à|a|au|aux|vers|pour)?\s*/i,'').replace(/^(à|au|vers)\s+/i,'').replace(/[.!?]+$/,'').trim();
+const heard=t=>{const v=clean(t);$('to').value=v;S.to={n:v};pickTo(v)};
+const micState=on=>{listening=on;$('mic').classList.toggle('on',on);$('mic').setAttribute('aria-pressed',on)};
+if(SR)$('mic').hidden=false;
+try{window.claude?.use?.('dictation').then(d=>{if(!d)return;dict=d;$('mic').hidden=false;d.onPartial(({text})=>{$('to').value=text});d.onFinal(({text})=>heard(text));d.onState(({state})=>micState(state==='listening'))}).catch(()=>{})}catch(e){}
+$('mic').addEventListener('click',()=>{
+ if(dict){if(listening){dict.stop().catch(()=>{})}else dict.start().catch(e=>{micState(false);say(e&&e.message==='not_granted'?'Micro refusé : tapez la destination.':'Dictée indisponible : tapez la destination.')});return}
+ if(!SR)return;
+ if(rec&&listening){rec.stop();return}
+ rec=new SR();rec.lang='fr-FR';rec.interimResults=false;
+ rec.onstart=()=>micState(true);rec.onend=()=>micState(false);
+ rec.onresult=e=>heard(e.results[0][0].transcript);
+ rec.onerror=()=>say('Micro indisponible ici : tapez la destination, ou utilisez le micro du clavier.');
+ try{rec.start()}catch(e){say('Micro indisponible ici.')}
+});
+
+/* ---------- other inputs ---------- */
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-k]');if(!b)return;
+ const k=b.dataset.k;let v=b.dataset.v;
+ if(k==='seats')v=+v;else if(k==='ret.on')v=v==='true';
+ setk(k,v);
+ if(k.endsWith('.moment'))setk(k.replace('moment','slot'),M[v].s[0]);
+ if(k==='day'&&v==='other'&&!S.date)setTimeout(()=>$('date').focus(),0);
+ saved=true;update();
+});
+for(const k of ['go','ret'])$(k+'-time').addEventListener('input',e=>{if(e.target.value){S[k].time=e.target.value;saved=true;update()}});
+$('date').value=S.date;$('date').addEventListener('input',e=>{S.date=e.target.value;update()});
+$('note').value=S.note;$('note').addEventListener('input',e=>{S.note=e.target.value;update()});
+$('km').addEventListener('input',e=>{const v=+e.target.value;if(v>0){S.km=v;S.kmEdited=true;saved=true;update()}});
+$('recalc').addEventListener('click',()=>{S.kmEdited=false;update()});
+$('reset').addEventListener('click',()=>{const f=S.from;S=JSON.parse(JSON.stringify(DEF));S.from=f;S.to=null;S.go={mode:'flex',time:'08:00',moment:'matin',slot:'7h–9h'};S.ret.on=false;$('to').value='';$('note').value='';saved=true;calc();$('to').focus()});
+$('frm').addEventListener('submit',e=>e.preventDefault());
+
+const copy=(txt,out)=>{const done=()=>{$(out).textContent='Copié. Collez-le dans le groupe.';setTimeout(()=>$(out).textContent='',4000)};
+ if(navigator.clipboard?.writeText)navigator.clipboard.writeText(txt).then(done,()=>fallback(txt,done));else fallback(txt,done)};
+const fallback=(txt,done)=>{const ta=$('raw');ta.value=txt;ta.hidden=false;ta.select();try{document.execCommand('copy');done()}catch(e){}ta.hidden=true;update()};
+$('copy').addEventListener('click',()=>copy(build(),'ok'));
+$('copyr').addEventListener('click',()=>copy($('rules').textContent,'okr'));
+
+/* ---------- start ---------- */
+const APP=/github\.io$/.test(location.hostname)?location.origin+location.pathname.replace(/index\.html$/,''):'';
+if(APP)$('applink').textContent=APP;
+initMap();syncPin();update();calc();
+(async()=>{try{const c=new AbortController();setTimeout(()=>c.abort(),3000);const r=await fetch('https://api-adresse.data.gouv.fr/search/?q=bordeaux&limit=1',{signal:c.signal});online=r.ok}catch(e){online=false}if(online)calc()})();
+}
+</script>
+</body>
+</html>
