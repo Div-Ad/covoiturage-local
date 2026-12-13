@@ -128,7 +128,7 @@ footer a{color:#fff}
 </head>
 <body>
 <header class="band">
- <span id="ver">v0.58 · 14 déc. 00h49</span>
+ <span id="ver">v0.59 · 14 déc. 00h53</span>
  <div class="in">
   <div>
    <h1><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2e6152"/><path d="M18 34l4.2-10.2A3 3 0 0 1 25 22h14a3 3 0 0 1 2.8 1.8L46 34z" fill="#fff"/><rect x="9" y="32" width="46" height="13" rx="5" fill="#fff"/><path d="M23.5 32l3-7H31v7zM33 32v-7h4.5l3 7z" fill="#2e6152"/><circle cx="20" cy="45" r="4.2" fill="#ffd23f" stroke="#2e6152" stroke-width="2.5"/><circle cx="44" cy="45" r="4.2" fill="#ffd23f" stroke="#2e6152" stroke-width="2.5"/><path d="M28 49q4 3 8 0" fill="none" stroke="#ffd23f" stroke-width="2.6" stroke-linecap="round"/></svg><span>Covoiturage de proximité</span></h1>
@@ -541,7 +541,7 @@ const copy=(txt,out)=>{const done=()=>{$(out).textContent='Copié. Collez-le dan
  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(txt).then(done,()=>fallback(txt,done));else fallback(txt,done)};
 const fallback=(txt,done)=>{const ta=$('raw');ta.value=txt;ta.hidden=false;ta.select();try{document.execCommand('copy');done()}catch(e){}ta.hidden=true;update()};
 $('copy').addEventListener('click',()=>copy(build(),'ok'));
-$('copyr').addEventListener('click',()=>copy($('rules').textContent,'okr'));
+$('copyr').addEventListener('click',()=>{const c=$('rules').cloneNode(true);c.querySelectorAll('b').forEach(b=>b.replaceWith('*'+b.textContent+'*'));copy(c.textContent,'okr')});
 
 document.addEventListener('change',e=>{if(e.target.id==='useaddr'&&S.from){S.from.shown=e.target.checked;saved=true;update()}});
 // on phones, bring the field to the top of the screen so the suggestions fit above the keyboard
