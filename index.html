@@ -80,6 +80,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 .steps li{padding-left:4px}
 .steps li::marker{font-weight:800}
 .steps .acts{margin-top:10px}
+.tip{margin:10px 0 0;padding:10px 14px;border-left:3px solid var(--acc);background:var(--alt);border-radius:0 10px 10px 0;font-size:15px}
 .gico img{display:block;border-radius:16px}
 .gico .btn{text-decoration:none}
 .link{background:none;border:0;padding:0;font:inherit;color:var(--g2);text-decoration:underline;cursor:pointer}
@@ -115,7 +116,7 @@ footer a{color:#fff}
 </head>
 <body>
 <header class="band">
- <span id="ver">v0.37 · 13 déc. 23h56</span>
+ <span id="ver">v0.38 · 14 déc. 00h03</span>
  <div class="in">
   <div>
    <h1><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2e6152"/><path d="M18 34l4.2-10.2A3 3 0 0 1 25 22h14a3 3 0 0 1 2.8 1.8L46 34z" fill="#fff"/><rect x="9" y="32" width="46" height="13" rx="5" fill="#fff"/><path d="M23.5 32l3-7H31v7zM33 32v-7h4.5l3 7z" fill="#2e6152"/><circle cx="20" cy="45" r="4.2" fill="#ffd23f" stroke="#2e6152" stroke-width="2.5"/><circle cx="44" cy="45" r="4.2" fill="#ffd23f" stroke="#2e6152" stroke-width="2.5"/><path d="M28 49q4 3 8 0" fill="none" stroke="#ffd23f" stroke-width="2.6" stroke-linecap="round"/></svg><span>Covoiturage de proximité</span></h1>
@@ -218,7 +219,8 @@ footer a{color:#fff}
    <h2>Lancez le covoiturage près de chez vous</h2>
    <p class="lead">Cet outil est gratuit et ouvert à tous, partout, tout le temps. Vous habitez un bourg ou un village où il y a peu de bus, et où les commerces, la gare ou le médecin sont un peu loin ? Un téléphone et WhatsApp suffisent&nbsp;: créez un groupe de covoiturage entre voisins, et les conducteurs y publient leurs trajets avec cette appli.</p>
    <ol class="steps">
-    <li><b>Créez un groupe WhatsApp</b>, par exemple «&nbsp;Covoiturage La Réole et alentours&nbsp;». Un groupe par bassin de vie (15 à 20 km autour d'un bourg) reste lisible&nbsp;; au-delà, mieux vaut en créer un deuxième.</li>
+    <li><b>Créez un groupe WhatsApp.</b> Un groupe par bassin de vie (15 à 20 km autour d'un bourg) reste lisible&nbsp;; au-delà, mieux vaut en créer un deuxième.
+     <p class="tip"><b>Conseil pour le nom&nbsp;:</b> reprenez l'axe le plus fréquenté du coin, par exemple «&nbsp;Covoiturage La Réole – Montségur&nbsp;», ou simplement le nom du bourg s'il attire tout le monde autour. Puis précisez dans la description que les trajets vers les villages voisins sont aussi les bienvenus (Marmande, Sauveterre…). Le nom pourra toujours être changé plus tard.</p></li>
     <li><b>Collez les règles dans la description du groupe.</b> Elles sont prêtes, il suffit de les copier.
      <div class="acts"><button type="button" class="btn p" id="copyr">Copier les règles</button><span class="ok" id="okr" aria-live="polite"></span></div></li>
     <li><b>Mettez l'icône en photo du groupe.</b>
