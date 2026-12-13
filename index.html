@@ -63,7 +63,8 @@ aside{position:sticky;top:16px;display:grid;gap:16px}
 .price b{font-size:clamp(44px,6vw,60px);line-height:1;color:var(--acc);font-weight:800}
 .price span{opacity:.92}
 .phone{background:var(--chat);border-radius:18px;padding:16px;display:grid;gap:12px}
-.bub{font-family:Figtree,'Noto Color Emoji',system-ui,sans-serif;background:var(--bub);color:var(--ink);border-radius:12px 12px 12px 3px;padding:10px 13px;white-space:pre-wrap;font-size:15px;line-height:1.5;box-shadow:0 1px 1px #0002;overflow-wrap:anywhere}
+.em{font-family:'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif;font-weight:400}
+.bub{background:var(--bub);color:var(--ink);border-radius:12px 12px 12px 3px;padding:10px 13px;white-space:pre-wrap;font-size:15px;line-height:1.5;box-shadow:0 1px 1px #0002;overflow-wrap:anywhere}
 .acts{display:flex;flex-wrap:wrap;gap:10px}
 .btn{min-height:48px;padding:0 20px;border-radius:24px;border:0;font:inherit;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
 .p{background:var(--acc);color:#14201b}
@@ -102,7 +103,7 @@ footer a{color:#fff}
  <form id="frm" autocomplete="off">
   <p class="ex" id="ex">Exemple prérempli : changez la destination pour commencer.</p>
   <div class="f">
-   <label for="from">Départ</label>
+   <label for="from"><span class="em">📍</span> Départ</label>
    <div class="row">
     <input type="text" id="from" placeholder="Votre commune">
     <button type="button" class="ib" id="geo" title="Utiliser ma position" aria-label="Utiliser ma position"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
@@ -111,7 +112,7 @@ footer a{color:#fff}
    <p class="hint" id="from-a" hidden></p>
   </div>
   <div class="f">
-   <label for="to">Destination</label>
+   <label for="to"><span class="em">📍</span> Destination</label>
    <div class="row">
     <input type="text" id="to" placeholder="Où allez-vous ?">
     <button type="button" class="ib" id="mic" title="Dicter la destination" aria-label="Dicter la destination" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
@@ -135,31 +136,31 @@ footer a{color:#fff}
    <div class="sub" id="dother"><input type="date" id="date" aria-label="Date du trajet"></div>
   </div>
   <div class="f">
-   <span class="lab">Aller</span>
+   <span class="lab"><span class="em" id="go-ic">🕗</span> Aller</span>
    <div id="go"></div>
    <button type="button" class="btn s addret" id="addret" data-k="ret.on" data-v="true">+ Je fais aussi le retour</button>
   </div>
   <div class="f" id="retbox">
-   <span class="lab"><span id="retlab">Retour, le même jour</span> <button type="button" class="link" data-k="ret.on" data-v="false" style="font-weight:400;margin-left:8px">retirer</button></span>
+   <span class="lab"><span class="em" id="ret-ic"></span> <span id="retlab">Retour, le même jour</span> <button type="button" class="link" data-k="ret.on" data-v="false" style="font-weight:400;margin-left:8px">retirer</button></span>
    <div class="box"><div id="ret"></div></div>
   </div>
   <div class="f">
-   <span class="lab">Places disponibles</span>
+   <span class="lab"><span class="em">👥</span> Places disponibles</span>
    <div class="chips">
     <button type="button" class="chip" data-k="seats" data-v="1">1</button><button type="button" class="chip" data-k="seats" data-v="2">2</button><button type="button" class="chip" data-k="seats" data-v="3">3</button><button type="button" class="chip" data-k="seats" data-v="4">4</button>
    </div>
   </div>
   <div class="f">
-   <span class="lab">Détour</span>
+   <span class="lab"><span class="em">🔀</span> Détour</span>
    <div class="chips"><button type="button" class="chip" data-k="detour" data-v="false">Trajet direct</button><button type="button" class="chip" data-k="detour" data-v="true">Petit détour possible</button></div>
    <p class="hint">Les personnes qui habitent sur le chemin oseront vous demander de passer les prendre.</p>
   </div>
   <div class="f">
-   <label for="rdv">Point de rendez-vous <span style="font-weight:400;color:var(--mute)">(facultatif)</span></label>
+   <label for="rdv"><span class="em">📌</span> Point de rendez-vous <span style="font-weight:400;color:var(--mute)">(facultatif)</span></label>
    <input type="text" id="rdv" maxlength="100" placeholder="Ex. parking de la mairie">
   </div>
   <div class="f">
-   <label for="note">Précision <span style="font-weight:400;color:var(--mute)">(facultatif)</span></label>
+   <label for="note"><span class="em">📝</span> Précision <span style="font-weight:400;color:var(--mute)">(facultatif)</span></label>
    <input type="text" id="note" maxlength="120" placeholder="Ex. place pour un vélo pliant">
   </div>
  </form>
@@ -304,7 +305,7 @@ function update(){
  $('dother').hidden=S.day!=='other';
  const A=S.from?.addr;$('from-a').hidden=!A;
  if(A)$('from-a').innerHTML=`Adresse précise : ${esc(A)}. Seule la commune apparaît dans le message. <button type="button" class="link" id="asrdv">En faire le point de rendez-vous</button>`;
- $('retbox').hidden=!S.ret.on;$('addret').hidden=S.ret.on;$('retlab').textContent=`Retour ${S.to?.n||'B'} → ${S.from?.n||'A'}, le même jour`;
+ $('retbox').hidden=!S.ret.on;$('addret').hidden=S.ret.on;$('go-ic').textContent=clock(S.go);$('ret-ic').textContent=clock(S.ret);$('retlab').textContent=`Retour ${S.to?.n||'B'} → ${S.from?.n||'A'}, le même jour`;
  for(const k of ['go','ret']){
   const L=S[k];
   $(k+'-exact').hidden=L.mode!=='exact';$(k+'-flex').hidden=L.mode!=='flex';
@@ -321,7 +322,7 @@ function update(){
  $('prl').textContent=k?`par passager et par trajet · ${Math.round(k)} km`:'par passager et par trajet';
  const msg=build();
  $('raw').value=msg;
- $('bub').innerHTML=esc(msg).replace(/\*(.+?)\*/g,'<b>$1</b>').replace(/(^|\n)_(.+?)_/g,'$1<i>$2</i>');
+ $('bub').innerHTML=esc(msg).replace(/(\p{Extended_Pictographic}\uFE0F?)/gu,'<span class="em">$1</span>').replace(/\*(.+?)\*/g,'<b>$1</b>').replace(/(^|\n)_(.+?)_/g,'$1<i>$2</i>');
  $('wa').href='https://api.whatsapp.com/send?text='+encodeURIComponent(msg.normalize('NFC'));
  $('ex').hidden=saved;
  save();
