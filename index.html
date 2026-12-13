@@ -30,6 +30,10 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
 form{display:grid;gap:22px}
 .f{scroll-margin-top:12px}
+.when{--g2:light-dark(#d32f2f,#ef5350)}
+.seats{--g2:light-dark(#1565c0,#5b9bf0)}
+.f>label,.f>.lab{color:var(--g2)}
+.plain>label{color:var(--ink)}
 .f>label,.lab{display:block;font-weight:800;margin-bottom:8px}
 .row{display:flex;gap:8px;position:relative}
 input[type=text],input[type=time],input[type=date],input[type=number]{font:inherit;font-size:16px;height:48px;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);width:100%}
@@ -41,7 +45,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 .chip{min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
 .chip small{font-weight:400;color:var(--mute);margin-left:4px}
 .chip[aria-pressed=true]{background:var(--g2);border-color:var(--g2);color:#fff}
-.chip[aria-pressed=true] small{color:#d6eee3}
+.chip[aria-pressed=true] small{color:#fff;opacity:.85}
 .sm .chip{min-height:40px;padding:0 13px;font-size:15px}
 .sub{display:grid;gap:10px;margin-top:10px}
 .hint{font-size:14px;color:var(--mute);margin:6px 0 0}
@@ -95,7 +99,7 @@ footer a{color:#fff}
 </head>
 <body>
 <header class="band">
- <span id="ver">v0.22 · 13 déc. 23h07</span>
+ <span id="ver">v0.23 · 13 déc. 23h20</span>
  <div class="in">
   <div>
    <h1>Covoiturage de proximité</h1>
@@ -142,27 +146,27 @@ footer a{color:#fff}
    <div class="km"><input type="number" id="km" min="1" max="300" step="1" inputmode="numeric" aria-label="Distance en kilomètres"><span>km</span><button type="button" class="link" id="recalc" hidden>recalculer</button></div>
    <p class="net" id="net"></p>
   </div>
-  <div class="f">
+  <div class="f when">
    <span class="lab">Quand ?</span>
    <div class="chips" id="days"></div>
    <div class="sub" id="dother"><input type="date" id="date" aria-label="Date du trajet"></div>
   </div>
-  <div class="f">
+  <div class="f when">
    <span class="lab"><span class="em" id="go-ic">🕗</span> Aller</span>
    <div id="go"></div>
    <button type="button" class="btn s addret" id="addret" data-k="ret.on" data-v="true">+ Je fais aussi le retour</button>
   </div>
-  <div class="f" id="retbox">
+  <div class="f when" id="retbox">
    <span class="lab"><span class="em" id="ret-ic"></span> <span id="retlab">Retour, le même jour</span> <button type="button" class="link" data-k="ret.on" data-v="false" style="font-weight:400;margin-left:8px">retirer</button></span>
    <div class="box"><div id="ret"></div></div>
   </div>
-  <div class="f">
+  <div class="f seats">
    <span class="lab"><span class="em">👥</span> Places disponibles</span>
    <div class="chips">
     <button type="button" class="chip" data-k="seats" data-v="1">1</button><button type="button" class="chip" data-k="seats" data-v="2">2</button><button type="button" class="chip" data-k="seats" data-v="3">3</button><button type="button" class="chip" data-k="seats" data-v="4">4</button>
    </div>
   </div>
-  <div class="f">
+  <div class="f plain">
    <label for="note"><span class="em">📝</span> Précision <span style="font-weight:400;color:var(--mute)">(facultatif)</span></label>
    <input type="text" id="note" maxlength="120" placeholder="Ex. place pour un vélo pliant">
   </div>
