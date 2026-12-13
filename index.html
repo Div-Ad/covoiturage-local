@@ -268,8 +268,8 @@ function build(){
  L.push(`🚗 *Covoiturage – ${d?cap(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})):'date à préciser'}*`);
  L.push(`📍 *${from} → ${to}*${S.ret.on?' (aller-retour)':''}`);
  L.push('');
- L.push(`🕗 Aller : ${leg(S.go)}`);
- if(S.ret.on)L.push(`🕔 Retour : ${leg(S.ret)}`);
+ L.push(`➡️ Aller : ${leg(S.go)}`);
+ L.push(S.ret.on?`⬅️ Retour : ${leg(S.ret)}`:'⬅️ Pas de retour prévu');
  L.push(`👥 Places : ${S.seats}`);
  if(k)L.push(`🪙 Participation : ${eur(price(k))} par passager et par trajet, en espèces (prévoir la monnaie)`);
  if(S.note.trim())L.push(`📝 Précision : ${S.note.trim()}`);
