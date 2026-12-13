@@ -92,7 +92,7 @@ footer a{color:#fff}
 </head>
 <body>
 <header class="band">
- <span id="ver">v0.11 · 13 déc. 22h31</span>
+ <span id="ver">v0.12 · 13 déc. 22h33</span>
  <div class="in">
   <div>
    <h1>Covoiturage de proximité</h1>
@@ -137,7 +137,7 @@ footer a{color:#fff}
   <div class="f">
    <label for="rdv"><span class="em">📌</span> Point de rendez-vous <span style="font-weight:400;color:var(--mute)">(facultatif)</span></label>
    <input type="text" id="rdv" maxlength="100" placeholder="Ex. parking de la mairie">
-   <div class="sub" id="rdvbox" hidden><span class="hint" style="margin:0">Lieux connus près du départ :</span><div class="chips sm" id="rdvs"></div></div>
+   <div class="sub" id="rdvbox" hidden><span class="hint" style="margin:0" id="rdvmsg">Lieux connus près du départ :</span><div class="chips sm" id="rdvs"></div></div>
   </div>
   <div class="f">
    <span class="lab">Distance</span>
@@ -497,29 +497,36 @@ function match(k,t){
  if(k==='hall')return t.amenity==='community_centre'||t.amenity==='events_venue';
  if(k==='stadium')return t.leisure==='stadium';
 }
-async function loadRdv(){
- const a=S.from;if(!a?.lat){$('rdvbox').hidden=true;return}
- const key=a.lat.toFixed(3)+','+a.lng.toFixed(3);if(key===rdvKey)return;rdvKey=key;
- const R=2500,q='[out:json][timeout:12];('+CATS.map(c=>`nwr(around:${R},${a.lat},${a.lng})${c[1]};`).join('')+');out center tags 120;';
- try{
-  const c=new AbortController();setTimeout(()=>c.abort(),12000);
-  const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:c.signal});
-  const j=await r.json();if(key!==rdvKey)return;
-  const town=a.n&&a.n!=='Point sur la carte'?a.n:'';
-  const near=(k,from)=>{let best=null,bd=1e9;for(const e of j.elements){const t=e.tags||{};const p=e.center||e;if(p.lat==null||!match(k,t))continue;const d=hav(from,{lat:p.lat,lng:p.lon});if(d<bd){bd=d;best={t,p:{lat:p.lat,lng:p.lon}}}}return best};
-  const hall=near('townhall',a);
-  const out=[];
-  for(const c of CATS){
-   if(c[0]==='square2')continue;
-   // the main square: the named square closest to the town hall (or to the start)
-   const b=c[0]==='square'?(near('square',hall?hall.p:a)):near(c[0],a);
-   if(!b)continue;const l=rdvLabel(c,b.t,town);if(l&&!out.includes(l))out.push(l);
-  }
-  rdvList=out.slice(0,8);
-  $('rdvs').innerHTML=rdvList.map((l,i)=>`<button type="button" class="chip" data-r="${i}">${esc(l)}</button>`).join('');
-  $('rdvbox').hidden=!rdvList.length;
- }catch(e){$('rdvbox').hidden=true}
+const OVP=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+async function loadRdv(force){
+ const a=S.from,box=$('rdvbox'),msg=$('rdvmsg');
+ if(!a?.lat){box.hidden=true;return}
+ const key=a.lat.toFixed(3)+','+a.lng.toFixed(3);if(key===rdvKey&&!force)return;rdvKey=key;
+ box.hidden=false;$('rdvs').innerHTML='';msg.textContent='Recherche des lieux connus près du départ…';
+ const R=2500,q='[out:json][timeout:15];('+CATS.map(c=>`nwr${c[1]}(around:${R},${a.lat},${a.lng});`).join('')+');out center 150;';
+ let j=null;
+ for(const url of OVP){
+  try{const c=new AbortController();const t=setTimeout(()=>c.abort(),15000);
+   const r=await fetch(url,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:c.signal});clearTimeout(t);
+   if(r.ok){j=await r.json();break}}catch(e){}
+  if(key!==rdvKey)return;
+ }
+ if(key!==rdvKey)return;
+ if(!j){msg.innerHTML='Le service des lieux (OpenStreetMap) ne répond pas. <button type="button" class="link" id="rdvretry">Réessayer</button>';return}
+ const town=a.n&&a.n!=='Point sur la carte'?a.n:'';
+ const near=(k,from)=>{let best=null,bd=1e9;for(const e of j.elements){const t=e.tags||{};const p=e.center||e;if(p.lat==null||!match(k,t))continue;const d=hav(from,{lat:p.lat,lng:p.lon});if(d<bd){bd=d;best={t,p:{lat:p.lat,lng:p.lon}}}}return best};
+ const hall=near('townhall',a);
+ const out=[];
+ for(const c of CATS){
+  if(c[0]==='square2')continue;
+  const b=c[0]==='square'?near('square',hall?hall.p:a):near(c[0],a);
+  if(!b)continue;const l=rdvLabel(c,b.t,town);if(l&&!out.includes(l))out.push(l);
+ }
+ rdvList=out.slice(0,8);
+ msg.textContent=rdvList.length?'Lieux connus près du départ :':'Aucun lieu connu trouvé près du départ.';
+ $('rdvs').innerHTML=rdvList.map((l,i)=>`<button type="button" class="chip" data-r="${i}">${esc(l)}</button>`).join('');
 }
+document.addEventListener('click',e=>{if(e.target.id==='rdvretry')loadRdv(true)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b){S.rdv=rdvList[+b.dataset.r];$('rdv').value=S.rdv;update()}});
 
 /* ---------- start ---------- */
