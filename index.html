@@ -103,7 +103,7 @@ footer a{color:#fff}
 </head>
 <body>
 <header class="band">
- <span id="ver">v0.27 · 13 déc. 23h31</span>
+ <span id="ver">v0.28 · 13 déc. 23h36</span>
  <div class="in">
   <div>
    <h1>Covoiturage de proximité</h1>
@@ -299,7 +299,7 @@ function build(){
  // city in bold, the precise place (if chosen or typed) in brackets
  const place=p=>p?.n?`*${p.n}*`+(p.street&&(p.typed||p.shown)&&norm(p.street)!==norm(p.n)?` (${p.street})`:''):'…';
  L.push(`📍 ${place(S.from)} → ${place(S.to)}`);
- L.push(S.detour?'🔀 Petit détour possible : dites-moi où vous prendre':'➡️ Trajet direct');
+ L.push(S.detour?'🔀 Petit détour possible : _dites-moi où vous prendre._':'➡️ Trajet direct');
  L.push('');
  L.push(`${clock(S.go)} Aller : ${leg(S.go)}`);
  if(S.ret.on)L.push(`${clock(S.ret)} Retour : ${leg(S.ret)}`);
@@ -307,7 +307,7 @@ function build(){
  if(k)L.push(`🪙 Participation : ${eur(price(k))} (≈ ${k} km) par passager et par trajet, en espèces (prévoir la monnaie)`);
  if(S.note.trim())L.push(`📝 Précision : ${S.note.trim()}`);
  L.push('');
- L.push('💬 Intéressé·e ? Écrivez-moi en privé.');
+ L.push('💬 Intéressé·e ? _Écrivez-moi en privé._');
  return L.join('\n');
 }
 
@@ -334,7 +334,7 @@ function update(){
  $('prl').textContent=k?`par passager et par trajet · ${Math.round(k)} km`:'par passager et par trajet';
  const msg=build();
  $('raw').value=msg;
- $('bub').innerHTML=esc(msg).replace(/(\p{Extended_Pictographic}\uFE0F?)/gu,'<span class="em">$1</span>').replace(/\*(.+?)\*/g,'<b>$1</b>').replace(/(^|\n)_(.+?)_/g,'$1<i>$2</i>');
+ $('bub').innerHTML=esc(msg).replace(/(\p{Extended_Pictographic}\uFE0F?)/gu,'<span class="em">$1</span>').replace(/\*(.+?)\*/g,'<b>$1</b>').replace(/(^|\s)_([^_\n]+?)_(?=\s|$)/g,'$1<i>$2</i>');
  $('wa').href='https://api.whatsapp.com/send?text='+encodeURIComponent(msg.normalize('NFC'));
  $('ex').hidden=saved;
  save();
