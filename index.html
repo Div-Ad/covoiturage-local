@@ -103,7 +103,7 @@ footer a{color:#fff}
 </head>
 <body>
 <header class="band">
- <span id="ver">v0.28 · 13 déc. 23h36</span>
+ <span id="ver">v0.29 · 13 déc. 23h39</span>
  <div class="in">
   <div>
    <h1>Covoiturage de proximité</h1>
@@ -270,7 +270,7 @@ $('days').innerHTML=[['0',"Aujourd'hui",short(plus(0))],['1','Demain',short(plus
 
 const price=km=>Math.max(1,Math.ceil(km*0.1/0.5-1e-9)*0.5);
 const eur=p=>(Number.isInteger(p)?p:p.toFixed(2).replace('.',','))+' €';
-$('grid').innerHTML=[5,10,15,20,25,30,40,50,60,80].map(k=>{const p=price(k);return `<div class="bar"><span>${k} km</span><i style="width:${p/8*100}%">${eur(p)}</i></div>`}).join('');
+$('grid').innerHTML=[5,10,15,20,30,50].map(k=>{const p=price(k);return `<div class="bar"><span>${k} km</span><i style="width:${p/5*100}%">${eur(p)}</i></div>`}).join('');
 
 /* ---------- helpers ---------- */
 const get=k=>k.split('.').reduce((o,p)=>o[p],S);
