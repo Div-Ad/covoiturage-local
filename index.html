@@ -66,6 +66,10 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 .tick{display:inline-flex;gap:8px;align-items:center;min-height:44px;color:var(--ink);cursor:pointer}.tick input{width:20px;height:20px;accent-color:var(--g2)}
 .km{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .km input{width:110px}
+.retlab{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rmret{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 14px;border:1.5px solid light-dark(#c9d2cd,#4a5550);border-radius:999px;background:light-dark(#fff,#1d2421);color:var(--ink);font:inherit;font-size:.9rem;font-weight:700;cursor:pointer}
+.rmret span{font-size:1rem;line-height:1}
+.rmret:hover,.rmret:active{border-color:#e5484d;color:#e5484d}
 .link{background:none;border:0;padding:0;font:inherit;color:var(--g2);text-decoration:underline;cursor:pointer}
 aside{position:sticky;top:16px;display:grid;gap:16px}
 @media(max-width:860px){aside{position:static}}
@@ -99,7 +103,7 @@ footer a{color:#fff}
 </head>
 <body>
 <header class="band">
- <span id="ver">v0.26 · 13 déc. 23h30</span>
+ <span id="ver">v0.27 · 13 déc. 23h31</span>
  <div class="in">
   <div>
    <h1>Covoiturage de proximité</h1>
@@ -157,7 +161,7 @@ footer a{color:#fff}
    <button type="button" class="btn s addret" id="addret" data-k="ret.on" data-v="true">+ Je fais aussi le retour</button>
   </div>
   <div class="f when" id="retbox">
-   <span class="lab"><span class="em" id="ret-ic"></span> <span id="retlab">Retour, le même jour</span> <button type="button" class="link" data-k="ret.on" data-v="false" style="font-weight:400;margin-left:8px">retirer</button></span>
+   <span class="lab retlab"><span><span class="em" id="ret-ic"></span> <span id="retlab">Retour, le même jour</span></span> <button type="button" class="rmret" data-k="ret.on" data-v="false" aria-label="Retirer le retour"><span aria-hidden="true">✕</span> Retirer</button></span>
    <div class="box"><div id="ret"></div></div>
   </div>
   <div class="f seats">
