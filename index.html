@@ -92,7 +92,7 @@ footer a{color:#fff}
 </head>
 <body>
 <header class="band">
- <span id="ver">v0.14 · 13 déc. 22h36</span>
+ <span id="ver">v0.15 · 13 déc. 22h36</span>
  <div class="in">
   <div>
    <h1>Covoiturage de proximité</h1>
@@ -512,7 +512,8 @@ function showRdv(els,a){
 }
 async function loadRdv(force){
  const a=S.from,box=$('rdvbox'),msg=$('rdvmsg');
- if(!a?.lat){box.hidden=true;return}
+ // a precise address needs no suggestion; a village gets its mairie first, then open-data extras
+ if(!a?.lat||a.addr){box.hidden=true;rdvKey='';return}
  const key=a.lat.toFixed(3)+','+a.lng.toFixed(3);if(key===rdvKey&&!force)return;rdvKey=key;
  // cache: the same departure again is instant
  let cache={};try{cache=JSON.parse(localStorage.getItem('covoit-rdv'))||{}}catch(e){}
