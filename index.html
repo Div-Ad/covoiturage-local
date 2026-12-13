@@ -16,8 +16,9 @@ html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
 .band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .in{max-width:1240px;margin:0 auto}
-header{background:var(--g);color:#fff;padding-bottom:clamp(20px,3vw,36px)!important}
+header{position:relative;background:var(--g);color:#fff;padding-bottom:clamp(20px,3vw,36px)!important}
 header .in{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between}
+#ver{position:absolute;top:8px;right:max(12px,env(safe-area-inset-right,0px));font-size:13px;opacity:.7;color:#fff}
 h1{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0;font-weight:800}
 header p{margin:8px 0 0;max-width:46ch;opacity:.9}
 nav{display:flex;flex-wrap:wrap;gap:6px 18px}
@@ -89,6 +90,7 @@ footer a{color:#fff}
 </head>
 <body>
 <header class="band">
+ <span id="ver">v0.10 · 13 déc. 22h31</span>
  <div class="in">
   <div>
    <h1>Covoiturage de proximité</h1>
