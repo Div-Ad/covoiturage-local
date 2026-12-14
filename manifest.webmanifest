@@ -1,0 +1,17 @@
+{
+  "name": "Covoiturage de proximité",
+  "short_name": "Covoiturage",
+  "description": "Un trajet local ? Proposez une place dans votre voiture en 30 secondes.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fffdfc",
+  "theme_color": "#114b3a",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

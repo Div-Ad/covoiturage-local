@@ -7,6 +7,12 @@
 <meta name="claude:search" content="Petit outil pour publier un trajet de covoiturage local dans un groupe WhatsApp : départ, destination, date, heure précise ou créneau souple, retour, places, participation conseillée calculée à 10 centimes du kilomètre. Il prépare le message prêt à copier ou à envoyer, avec une grille tarifaire, les règles du groupe et une FAQ. Formulaire vert et blanc avec aperçu en bulle de discussion.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%23114b3a'/%3E%3Cpath%20d='M18%2034l4.2-10.2A3%203%200%200%201%2025%2022h14a3%203%200%200%201%202.8%201.8L46%2034z'%20fill='%23fff'/%3E%3Crect%20x='9'%20y='32'%20width='46'%20height='13'%20rx='5'%20fill='%23fff'/%3E%3Cpath%20d='M23.5%2032l3-7H31v7zM33%2032v-7h4.5l3%207z'%20fill='%23114b3a'/%3E%3Ccircle%20cx='20'%20cy='45'%20r='4.2'%20fill='%23ecd9aa'%20stroke='%23114b3a'%20stroke-width='2.5'/%3E%3Ccircle%20cx='44'%20cy='45'%20r='4.2'%20fill='%23ecd9aa'%20stroke='%23114b3a'%20stroke-width='2.5'/%3E%3Cpath%20d='M28%2049q4%203%208%200'%20fill='none'%20stroke='%23ecd9aa'%20stroke-width='2.6'%20stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#114b3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Covoiturage">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="description" content="Un trajet local ? Proposez une place dans votre voiture en 30 secondes.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
@@ -97,6 +103,12 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 .gico img{display:block;border-radius:16px}
 .gico .btn{text-decoration:none}
 .rules .rt{font-size:1.3em;font-weight:800;line-height:1.6}
+.inst{position:fixed;left:12px;right:12px;bottom:12px;z-index:2000;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--g);color:#fffdfc;box-shadow:0 6px 24px #0004;max-width:560px;margin:0 auto}
+.inst[hidden]{display:none}
+.inst img{width:44px;height:44px;border-radius:10px;flex:none}
+.inst p{margin:0;flex:1;font-size:15px;line-height:1.35}
+.inst .btn{min-height:40px;padding:0 16px;flex:none}
+.inst .x{background:none;border:0;color:#fffdfc;font:inherit;font-size:22px;line-height:1;padding:4px 6px;cursor:pointer;flex:none}
 .link{background:none;border:0;padding:0;font:inherit;color:var(--g2);text-decoration:underline;cursor:pointer}
 aside{position:sticky;top:16px;display:grid;gap:16px}
 @media(max-width:860px){aside{position:static}}
@@ -133,11 +145,12 @@ const sys=()=>matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
 const apply=()=>{d.style.colorScheme=t||'';const b=document.getElementById('theme');if(b){const dark=(t||sys())==='dark';b.textContent=dark?'☀️ Thème clair':'🌙 Thème sombre'}};
 apply();document.addEventListener('DOMContentLoaded',()=>{apply();document.getElementById('theme').addEventListener('click',()=>{t=(t||sys())==='dark'?'light':'dark';try{localStorage.setItem(K,t)}catch(e){};apply()})});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',apply)})();
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 </head>
 <body>
 <header class="band">
- <span id="ver">v0.64 · 14 déc. 01h20</span>
+ <span id="ver">v0.65 · 14 déc. 01h40</span>
  <div class="in">
   <div>
    <h1><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2e6152"/><path d="M18 34l4.2-10.2A3 3 0 0 1 25 22h14a3 3 0 0 1 2.8 1.8L46 34z" fill="#fff"/><rect x="9" y="32" width="46" height="13" rx="5" fill="#fff"/><path d="M23.5 32l3-7H31v7zM33 32v-7h4.5l3 7z" fill="#2e6152"/><circle cx="20" cy="45" r="4.2" fill="#ecd9aa" stroke="#2e6152" stroke-width="2.5"/><circle cx="44" cy="45" r="4.2" fill="#ecd9aa" stroke="#2e6152" stroke-width="2.5"/><path d="M28 49q4 3 8 0" fill="none" stroke="#ecd9aa" stroke-width="2.6" stroke-linecap="round"/></svg><span>Covoiturage de proximité</span></h1>
@@ -276,6 +289,7 @@ Vous avez un trajet déjà prévu ? Dites-le ici, un membre du groupe qui se tro
    <details><summary>Et si le kilométrage calculé est faux ?</summary><p>Il est calculé par la route sur la carte, mais reste indicatif et personne ne peut s'en plaindre. Le conducteur peut corriger les kilomètres avant de publier ; le passager paie ce qui est annoncé.</p></details>
    <details><summary>Pourquoi ne pas négocier, ni offrir le trajet ?</summary><p>Un tarif unique et connu de tous évite les gênes, les marchandages et le sentiment de devoir quelque chose. Même en voiture électrique, la route, l'usure et le temps du conducteur ont un coût.</p></details>
    <details><summary>Pourquoi seuls les conducteurs publient ?</summary><p>Pour que le fil reste une liste de trajets lisible d'un coup d'œil. Les passagers écrivent en privé au conducteur ; s'il n'y a pas de trajet qui convient, ils peuvent demander autour d'eux.</p></details>
+   <details><summary>Comment l'installer sur mon téléphone ?</summary><p>Ouvrez cette page dans le navigateur du téléphone. Sur Android (Chrome)&nbsp;: menu ⋮, puis «&nbsp;Ajouter à l'écran d'accueil&nbsp;» ou «&nbsp;Installer l'application&nbsp;». Sur iPhone (Safari)&nbsp;: bouton Partager, puis «&nbsp;Sur l'écran d'accueil&nbsp;». L'icône de la petite voiture apparaît alors avec vos autres applis. Rien à télécharger sur un store, rien à payer.</p></details>
    <details><summary>Pourquoi effacer les messages ?</summary><p>Un trajet passé ou complet n'intéresse plus personne. En l'effaçant, le conducteur laisse la place aux trajets à venir.</p></details>
    <details><summary>Jusqu'où peut-on aller ?</summary><p>Le cœur, ce sont les trajets de 15 à 20 km. Les trajets plus longs, jusqu'à 80 km environ (la grande ville, une gare, un hôpital), ont leur place aussi : le tarif reste le même au kilomètre.</p></details>
   </div>
@@ -565,6 +579,20 @@ if(APP)$('applink').textContent=APP;
 initMap();syncPin();update();calc();
 (async()=>{online=!!(await geo('search?q=bordeaux&limit=1'));if(online)calc()})();
 }
+</script>
+<div class="inst" id="inst" hidden role="dialog" aria-label="Installer l'appli"><img src="icon-192.png" alt=""><p id="insttxt"><b>Installez l'appli</b> pour la retrouver en un geste sur votre téléphone.</p><button type="button" class="btn p" id="instgo">Installer</button><button type="button" class="x" id="instno" aria-label="Plus tard">×</button></div>
+<script>
+(()=>{const K='covoit-install-no',box=document.getElementById('inst');let ev=null;
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+let no=false;try{no=!!localStorage.getItem(K)}catch(e){}
+if(standalone||no||!matchMedia('(pointer:coarse)').matches)return;
+const close=()=>{box.hidden=true;try{localStorage.setItem(K,'1')}catch(e){}};
+document.getElementById('instno').onclick=close;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;setTimeout(()=>box.hidden=false,4000)});
+document.getElementById('instgo').onclick=async()=>{if(ev){ev.prompt();await ev.userChoice.catch(()=>{});ev=null;box.hidden=true}};
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!/crios|fxios/i.test(navigator.userAgent);
+if(ios){document.getElementById('insttxt').innerHTML='<b>Installez l\'appli</b> : touchez <b>Partager</b> <svg aria-hidden="true" width="16" height="18" viewBox="0 0 16 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M8 1v11M4.5 4.5 8 1l3.5 3.5M5 8H2.5v10.5h11V8H11"/></svg> puis «&nbsp;Sur l\'écran d\'accueil&nbsp;».';document.getElementById('instgo').hidden=true;setTimeout(()=>box.hidden=false,4000)}
+addEventListener('appinstalled',()=>{box.hidden=true;try{localStorage.setItem(K,'1')}catch(e){}})})();
 </script>
 </body>
 </html>
